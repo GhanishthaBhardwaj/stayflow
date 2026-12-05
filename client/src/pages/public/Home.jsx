@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import useFetch from '../../hooks/useFetch';
+import useWishlist from '../../hooks/useWishlist';
 import { listDestinations } from '../../api/destinations';
 import { listPackages } from '../../api/packages';
 import DestinationCard from '../../components/DestinationCard';
@@ -90,6 +91,7 @@ function Hero() {
 }
 
 function Destinations() {
+  const { heartProps } = useWishlist();
   const { data, loading, error, reload } = useFetch(() => listDestinations({ limit: 5 }), []);
   const items = data?.destinations || [];
 
@@ -107,7 +109,7 @@ function Destinations() {
       {!loading && !error && items.length === 0 && <EmptyState title="No destinations yet" text="Check back soon." />}
       {!loading && !error && items.length > 0 && (
         <div className="grid grid-cols-2 min-[700px]:grid-cols-4 auto-rows-[260px] min-[700px]:grid-rows-[300px_300px] gap-5">
-          {items.map((d, i) => <DestinationCard key={d._id} destination={d} large={i === 0} />)}
+          {items.map((d, i) => <DestinationCard key={d._id} destination={d} large={i === 0} {...heartProps('destination', d)} />)}
         </div>
       )}
     </section>
@@ -158,6 +160,7 @@ function PlannerBand() {
 }
 
 function FeaturedPackages() {
+  const { heartProps } = useWishlist();
   const [type, setType] = useState('');
   const { data, loading, error, reload } = useFetch(() => listPackages({ limit: 4, type: type || undefined }), [type]);
   const items = data?.packages || [];
@@ -178,7 +181,7 @@ function FeaturedPackages() {
       {!loading && !error && items.length === 0 && <EmptyState title="Nothing here yet" text="No packages of this type are published right now." />}
       {!loading && !error && items.length > 0 && (
         <div className="grid gap-7 grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
-          {items.map((p) => <PackageCard key={p._id} pkg={p} />)}
+          {items.map((p) => <PackageCard key={p._id} pkg={p} {...heartProps('package', p)} />)}
         </div>
       )}
     </section>

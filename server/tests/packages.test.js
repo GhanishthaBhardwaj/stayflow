@@ -4,6 +4,7 @@ const { app, loginAs } = require('./helpers');
 const Destination = require('../src/models/Destination');
 const Package = require('../src/models/Package');
 const User = require('../src/models/User');
+const Review = require('../src/models/Review');
 
 let destination;
 
@@ -149,9 +150,10 @@ describe('GET /api/packages/:id', () => {
   it('returns a published package with its visible reviews', async () => {
     const host = await makeHost();
     const pkg = await makePackage(host);
-    await mongoose.connection.collection('reviews').insertMany([
-      { package: pkg._id, rating: 5, comment: 'Quiet and clean', isHidden: false },
-      { package: pkg._id, rating: 1, comment: 'Hidden one', isHidden: true },
+    const guest = await User.create({ name: 'Guest', email: 'guest@example.com', password: 'password123', role: 'traveller' });
+    await Review.create([
+      { package: pkg._id, user: guest._id, booking: new mongoose.Types.ObjectId(), rating: 5, comment: 'Quiet and clean', isHidden: false },
+      { package: pkg._id, user: guest._id, booking: new mongoose.Types.ObjectId(), rating: 1, comment: 'Hidden one', isHidden: true },
     ]);
     const res = await request(app).get(`/api/packages/${pkg._id}`);
     expect(res.status).toBe(200);

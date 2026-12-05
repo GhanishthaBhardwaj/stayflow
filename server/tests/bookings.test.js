@@ -162,6 +162,7 @@ describe('GET bookings', () => {
     await Booking.updateOne({ _id: second.body.data.booking._id }, { $set: { status: 'rejected' } });
 
     const all = await request(app).get('/api/bookings/mine').set('Cookie', a);
+    expect(all.body.data.bookings[0].reviewed).toBe(false);
     expect(all.body.data.bookings).toHaveLength(2);
     expect(all.body.data.bookings[0].package.title).toBe('Ocean View Villa');
     const rejected = await request(app).get('/api/bookings/mine?status=rejected').set('Cookie', a);
@@ -187,6 +188,7 @@ describe('GET bookings', () => {
     expect(mine.body.data.bookings[0].traveller.name).toBe('traveller');
     const theirList = await request(app).get('/api/bookings/provider').set('Cookie', otherHostCookie);
     expect(theirList.body.data.bookings).toHaveLength(1);
+    expect(mine.body.data.summary).toMatchObject({ total: 1, pending: 0, earnings: 0 });
   });
 
   it('returns 401 and 403 for the wrong role on the list routes', async () => {

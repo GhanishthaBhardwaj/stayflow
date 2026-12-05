@@ -164,3 +164,32 @@ A test payment marks the booking paid and overbooking returns 409. Proved by the
 - The prototype's cleaning fee and service fee rows are not built, the blueprint copies only unitPrice and totalAmount.
 - "Add to my trip plan" and the "Available for your dates" indicator are not built, there is no endpoint for them in the blueprint.
 - Rejecting a paid booking also marks it refunded.
+
+## Part 6: Reviews, wishlist, dashboards, admin (done)
+
+### Built
+- Server: Review and Wishlist models (unique review per booking, unique wishlist per user + type + item), `services/reviewService.js` (add, delete, hide, and recalculation of avgRating and reviewCount after every change), controllers and routes for `/reviews`, `/wishlist` and `/admin`.
+- Review rules: traveller owns a completed booking, one review per booking (409), rating 1 to 5, owner or admin can delete, admin can hide or show. Hidden reviews are not public and are not counted in the package rating.
+- Wishlist: packages and destinations, duplicate gives a friendly 409, only the owner can remove.
+- Admin: stats (users by role, packages by status, bookings by status, destinations, reviews), users list with search, activate and deactivate (cannot deactivate yourself), all bookings with search and status filter, all reviews, hide review.
+- A deactivated user cannot log in (403 "Your account has been deactivated"), an existing session stops working (401) and their packages disappear from public lists.
+- Bookings list for travellers now says whether a booking is already reviewed. The provider list returns a summary (total, pending and paid, earnings).
+- Client: traveller dashboard, partner dashboard and admin dashboard with count-up numbers, wishlist page, write review page, admin Users, Packages, Bookings and Reviews pages, working heart buttons on every card (guests are sent to login). Shared pieces: StatCard, UsersTable, BookingActions, ProviderBookingTable. All sidebar items are enabled.
+- Seed adds 3 reviews (package ratings are recalculated) and 3 saved items for the traveller.
+
+### Tests
+`npm test` in `server`: 10 suites, 196 tests, all passing. New suites: reviews, wishlist, admin. Each covers success, 401, 403 (role and owner), 400, 404 and 409 where they apply. The old package test that inserted raw review documents now creates real Review documents.
+
+### Checks
+- `npm run build` passes.
+- All new pages at 1440, 820 and 390 px: one H1, unique titles, no horizontal overflow, no console errors.
+- Pixel comparison with the prototype at 1440 px, photos masked: traveller dashboard 3.5 and 3.3 percent, partner 3.1 and 7.4 percent, admin 4.2 and 3.1 percent. The remaining difference is the seed data (names, numbers, dates and extra rows) against the prototype's sample data, the layout, sizes and spacing follow the prototype.
+- Browser run: provider marks a finished booking completed, traveller writes a review (rating required, review shows on the package page, rating goes from 0 to 2.0 with 1 review, the review button disappears), heart on a package adds it to the wishlist and removing it empties the page, admin hides the review (rating goes back to 0), admin deactivates a user with a confirm dialog and that user cannot log in.
+
+### Done when
+A deactivated user cannot log in. Proved by the Jest test "deactivates a user, who then cannot log in, and reactivates them" and by the browser run (the login page shows "Your account has been deactivated").
+
+### Needs Ghanishtha
+- The prototype's traveller dashboard shows "Completed trips". Trips have no completed state in the blueprint, so this counts trips whose end date has passed.
+- Admin "Reviews" and the admin reviews list (`GET /admin/reviews`) are not in the blueprint endpoint table. They are needed for the Reviews page.
+- The login rate limit (10 tries per 15 minutes per IP) is in memory. Restart the server if you hit it while testing.

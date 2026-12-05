@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import useFetch from '../../hooks/useFetch';
+import useWishlist from '../../hooks/useWishlist';
 import useTitle from '../../hooks/useTitle';
 import { listDestinations } from '../../api/destinations';
 import DestinationCard from '../../components/DestinationCard';
@@ -12,6 +13,7 @@ import { categoryLabel } from '../../utils/format';
 const categories = [{ label: 'All', value: '' }, ...Object.entries(categoryLabel).map(([value, label]) => ({ label, value }))];
 
 export default function Destinations() {
+  const { heartProps } = useWishlist();
   useTitle('Destinations');
   const [params, setParams] = useSearchParams();
   const category = params.get('category') || '';
@@ -62,7 +64,7 @@ export default function Destinations() {
       )}
       {!loading && !error && items.length > 0 && (
         <div className="grid grid-cols-1 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 auto-rows-[300px] gap-5 mb-10">
-          {items.map((d) => <DestinationCard key={d._id} destination={d} />)}
+          {items.map((d) => <DestinationCard key={d._id} destination={d} {...heartProps('destination', d)} />)}
         </div>
       )}
       <Pagination pagination={data?.pagination} onChange={(p) => update({ page: p > 1 ? String(p) : '' })} />

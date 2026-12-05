@@ -10,7 +10,15 @@ import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 import ResetPassword from '../pages/auth/ResetPassword';
-import Dashboard from '../pages/shared/Dashboard';
+import TravellerDashboard from '../pages/traveller/Dashboard';
+import PartnerDashboard from '../pages/partner/Dashboard';
+import AdminDashboard from '../pages/admin/Dashboard';
+import Wishlist from '../pages/traveller/Wishlist';
+import WriteReview from '../pages/traveller/WriteReview';
+import AdminUsers from '../pages/admin/Users';
+import AdminPackages from '../pages/admin/Packages';
+import AdminBookings from '../pages/admin/Bookings';
+import AdminReviews from '../pages/admin/Reviews';
 import Profile from '../pages/shared/Profile';
 import NotFound from '../pages/public/NotFound';
 import Home from '../pages/public/Home';
@@ -60,23 +68,29 @@ export default function AppRoutes() {
         </Route>
         <Route element={<DashboardLayout />}>
           <Route element={<RoleRoute roles={['traveller']} />}>
-            <Route path="/traveller" element={<Dashboard />} />
+            <Route path="/traveller" element={<TravellerDashboard />} />
             <Route path="/traveller/trips" element={<MyTrips />} />
             <Route path="/traveller/bookings" element={<MyBookings />} />
             <Route path="/traveller/bookings/:id" element={<BookingDetail />} />
+            <Route path="/traveller/bookings/:id/review" element={<WriteReview />} />
+            <Route path="/traveller/wishlist" element={<Wishlist />} />
             <Route path="/traveller/trips/new" element={<TripForm />} />
             <Route path="/traveller/trips/:id" element={<TripPlanner />} />
             <Route path="/traveller/trips/:id/edit" element={<TripForm />} />
           </Route>
           <Route element={<RoleRoute roles={['provider']} />}>
-            <Route path="/partner" element={<Dashboard />} />
+            <Route path="/partner" element={<PartnerDashboard />} />
             <Route path="/partner/packages" element={<MyPackages />} />
             <Route path="/partner/bookings" element={<BookingRequests />} />
             <Route path="/partner/packages/new" element={<PackageForm />} />
             <Route path="/partner/packages/:id/edit" element={<PackageForm />} />
           </Route>
           <Route element={<RoleRoute roles={['admin']} />}>
-            <Route path="/admin" element={<Dashboard />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/packages" element={<AdminPackages />} />
+            <Route path="/admin/bookings" element={<AdminBookings />} />
+            <Route path="/admin/reviews" element={<AdminReviews />} />
             <Route path="/admin/destinations" element={<AdminDestinations />} />
             <Route path="/admin/destinations/new" element={<DestinationForm />} />
             <Route path="/admin/destinations/:slug/edit" element={<DestinationForm />} />

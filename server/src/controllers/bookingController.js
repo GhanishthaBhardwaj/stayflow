@@ -1,4 +1,5 @@
 const Booking = require('../models/Booking');
+const Review = require('../models/Review');
 const bookingService = require('../services/bookingService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -10,6 +11,11 @@ const populate = (query) =>
     .populate('traveller', 'name email phone')
     .populate('provider', 'name');
 
+const markReviewed = async (bookings) => {
+  const reviewed = new Set((await Review.find({ booking: { $in: bookings.map((b) => b._id) } }).distinct('booking')).map(String));
+  return bookings.map((b) => ({ ...b.toJSON(), reviewed: reviewed.has(String(b._id)) }));
+};
+
 const listFor = (field) =>
   asyncHandler(async (req, res) => {
     const paging = getPaging(req.query, 10);
@@ -18,11 +24,30 @@ const listFor = (field) =>
 
     const total = await Booking.countDocuments(filter);
     const bookings = await populate(Booking.find(filter).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit));
-    res.json({ success: true, message: 'Bookings fetched', data: { bookings, pagination: pagination(paging, total) } });
+    res.json({ success: true, message: 'Bookings fetched', data: { bookings: await markReviewed(bookings), pagination: pagination(paging, total) } });
   });
 
 const mine = listFor('traveller');
-const forProvider = listFor('provider');
+
+const forProvider = asyncHandler(async (req, res) => {
+  const paging = getPaging(req.query, 10);
+  const filter = { provider: req.user._id };
+  if (req.query.status) filter.status = req.query.status;
+
+  const total = await Booking.countDocuments(filter);
+  const bookings = await populate(Booking.find(filter).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit));
+
+  const [earned] = await Booking.aggregate([
+    { $match: { provider: req.user._id, paymentStatus: 'paid', status: { $in: ['confirmed', 'completed'] } } },
+    { $group: { _id: null, amount: { $sum: '$totalAmount' } } },
+  ]);
+  const summary = {
+    total: await Booking.countDocuments({ provider: req.user._id }),
+    pending: await Booking.countDocuments({ provider: req.user._id, status: 'pending', paymentStatus: 'paid' }),
+    earnings: earned ? earned.amount : 0,
+  };
+  res.json({ success: true, message: 'Bookings fetched', data: { bookings, summary, pagination: pagination(paging, total) } });
+});
 
 const findBooking = async (id) => {
   const booking = await Booking.findById(id);
@@ -37,7 +62,8 @@ const getOne = asyncHandler(async (req, res) => {
   if (!allowed) throw new ApiError(403, 'Not your booking');
 
   const booking = await populate(Booking.findById(found._id)).populate('statusHistory.by', 'name role');
-  res.json({ success: true, message: 'Booking fetched', data: { booking } });
+  const [withReview] = await markReviewed([booking]);
+  res.json({ success: true, message: 'Booking fetched', data: { booking: withReview } });
 });
 
 const create = asyncHandler(async (req, res) => {

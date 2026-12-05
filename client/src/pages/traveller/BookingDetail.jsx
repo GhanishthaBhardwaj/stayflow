@@ -11,7 +11,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ListState';
-import { canCancel, needsPayment } from './MyBookings';
+import { canCancel, canReview, needsPayment } from '../../components/BookingActions';
 import { capitalise, dateSpan, formatPrice, nightsBetween, paymentTone, statusTone } from '../../utils/format';
 
 export default function BookingDetail() {
@@ -91,6 +91,7 @@ export default function BookingDetail() {
           {needsPayment(booking) && (
             <Link to={`/bookings/${booking._id}/pay`}><Button className="w-full">{booking.paymentStatus === 'failed' ? 'Try payment again' : 'Pay now'}</Button></Link>
           )}
+          {canReview(booking) && <Link to={`/traveller/bookings/${booking._id}/review`}><Button variant="dark" className="w-full">Write a review</Button></Link>}
           {canCancel(booking) && <Button variant="outline" onClick={() => setConfirming(true)}>Cancel booking</Button>}
           <Link to={`/packages/${pkg._id}`}><Button variant="outline" className="w-full">View {pkg.type === 'stay' ? 'stay' : 'package'}</Button></Link>
         </aside>

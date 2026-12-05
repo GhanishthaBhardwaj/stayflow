@@ -6,6 +6,9 @@ const Package = require('./src/models/Package');
 const Trip = require('./src/models/Trip');
 const ItineraryItem = require('./src/models/ItineraryItem');
 const Booking = require('./src/models/Booking');
+const Review = require('./src/models/Review');
+const Wishlist = require('./src/models/Wishlist');
+const { recalculate } = require('./src/services/reviewService');
 
 const accounts = [
   { name: 'StayFlow Admin', email: 'admin@stayflow.com', role: 'admin', passwordKey: 'SEED_ADMIN_PASSWORD' },
@@ -185,15 +188,15 @@ const trips = [
 const bookings = [
   { who: 'traveller@stayflow.com', title: 'Ocean View Villa', from: 20, to: 24, guests: 2, status: 'pending', pay: 'paid', paymentId: 'pay_TEST8F3K2' },
   { who: 'traveller@stayflow.com', title: 'Pine Forest Cabin', from: 60, to: 64, guests: 3, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST4M7Q1' },
-  { who: 'traveller@stayflow.com', title: 'Lakes of Udaipur', from: -45, to: -43, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST2B9X5' },
+  { who: 'traveller@stayflow.com', title: 'Lakes of Udaipur', from: -45, to: -43, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST2B9X5', review: { rating: 5, comment: 'The lake view from the room was worth the trip. Host helped us with a boat ride at sunset.' } },
   { who: 'traveller@stayflow.com', title: 'Fontainhas Heritage Rooms', from: 40, to: 42, guests: 2, status: 'cancelled', pay: 'refunded', paymentId: 'pay_TEST6C1L8', reason: 'Dates changed at work' },
   { who: 'traveller@stayflow.com', title: 'Solang Paragliding', from: 15, to: 15, guests: 2, status: 'rejected', pay: 'refunded', paymentId: 'pay_TEST3D5N2', reason: 'Paragliding is closed that week because of snow' },
   { who: 'traveller@stayflow.com', title: 'Amber Fort and Old City Walk', from: 12, to: 12, guests: 2, status: 'pending', pay: 'unpaid' },
   { who: 'traveller2@stayflow.com', title: 'Ocean View Villa', from: 5, to: 7, guests: 2, status: 'pending', pay: 'paid', paymentId: 'pay_TEST9H2K7' },
   { who: 'traveller2@stayflow.com', title: 'Ganga Rafting from Shivpuri', from: 25, to: 25, guests: 4, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST1J8R3' },
   { who: 'traveller3@stayflow.com', title: 'Ocean View Villa', from: 10, to: 12, guests: 2, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST7P4T6' },
-  { who: 'traveller3@stayflow.com', title: 'Ocean View Villa', from: -20, to: -17, guests: 3, status: 'completed', pay: 'paid', paymentId: 'pay_TEST5V3W9' },
-  { who: 'traveller3@stayflow.com', title: 'Alleppey Houseboat Overnight', from: -12, to: -10, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST8Z6Y4' },
+  { who: 'traveller3@stayflow.com', title: 'Ocean View Villa', from: -20, to: -17, guests: 3, status: 'completed', pay: 'paid', paymentId: 'pay_TEST5V3W9', review: { rating: 4, comment: 'Clean villa and a short walk to the beach. Wi-Fi was slow in the evenings.' } },
+  { who: 'traveller3@stayflow.com', title: 'Alleppey Houseboat Overnight', from: -12, to: -10, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST8Z6Y4', review: { rating: 5, comment: 'Dinner on the deck at night was the best part. Staff was quiet and helpful.' } },
 ];
 
 const seed = async () => {
@@ -205,6 +208,8 @@ const seed = async () => {
 
   await connectDB();
 
+  await Review.deleteMany({});
+  await Wishlist.deleteMany({});
   await Booking.deleteMany({});
   await ItineraryItem.deleteMany({});
   await Trip.deleteMany({});
@@ -266,7 +271,7 @@ const seed = async () => {
     if (item.status === 'completed') history.push({ status: 'completed', by: provider._id, at: daysFromNow(item.to + 1) });
     if (item.status === 'rejected') history.push({ status: 'rejected', by: provider._id, at: daysFromNow(item.from - 9) });
     if (item.status === 'cancelled') history.push({ status: 'cancelled', by: traveller._id, at: daysFromNow(item.from - 20) });
-    await Booking.create({
+    const madeBooking = await Booking.create({
       bookingRef: `SF-${new Date().getFullYear()}-${String(refNumber).padStart(6, '0')}`,
       startDate,
       endDate,
@@ -283,9 +288,22 @@ const seed = async () => {
       package: pkg._id,
       provider: provider._id,
     });
+    if (item.review) {
+      await Review.create({ ...item.review, user: traveller._id, package: pkg._id, booking: madeBooking._id });
+      await recalculate(pkg._id);
+    }
     refNumber += 7;
   }
   console.log(`Created ${bookings.length} bookings`);
+
+  const priya = users['traveller@stayflow.com'];
+  const saved = [
+    { itemType: 'package', itemModel: 'Package', item: byTitle['Ocean View Villa']._id },
+    { itemType: 'package', itemModel: 'Package', item: byTitle['Pine Forest Cabin']._id },
+    { itemType: 'destination', itemModel: 'Destination', item: created['Udaipur']._id },
+  ];
+  await Wishlist.insertMany(saved.map((entry) => ({ ...entry, user: priya._id })));
+  console.log(`Created ${saved.length} saved items`);
 
 
   await mongoose.disconnect();

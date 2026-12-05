@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import useFetch from '../../hooks/useFetch';
+import useWishlist from '../../hooks/useWishlist';
 import useTitle from '../../hooks/useTitle';
 import { getDestination } from '../../api/destinations';
 import PackageCard from '../../components/PackageCard';
@@ -9,6 +10,7 @@ import { EmptyState, ErrorState } from '../../components/ListState';
 import { categoryLabel, formatPrice } from '../../utils/format';
 
 export default function DestinationDetail() {
+  const { heartProps } = useWishlist();
   const { slug } = useParams();
   const { data, loading, error, reload } = useFetch(() => getDestination(slug), [slug]);
   const destination = data?.destination;
@@ -69,7 +71,7 @@ export default function DestinationDetail() {
         />
       ) : (
         <div className="grid gap-7 grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
-          {packages.map((p) => <PackageCard key={p._id} pkg={p} />)}
+          {packages.map((p) => <PackageCard key={p._id} pkg={p} {...heartProps('package', p)} />)}
         </div>
       )}
     </div>

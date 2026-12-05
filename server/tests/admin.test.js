@@ -53,6 +53,7 @@ describe('GET /api/admin/stats', () => {
     expect(res.body.data.users).toMatchObject({ total: 3, admin: 1, traveller: 1, provider: 1 });
     expect(res.body.data.packages).toMatchObject({ total: 1, published: 1 });
     expect(res.body.data.bookings).toMatchObject({ total: 1, completed: 1, pending: 0 });
+    expect(res.body.data.destinations).toBe(1);
   });
 });
 

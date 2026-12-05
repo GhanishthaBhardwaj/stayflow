@@ -13,11 +13,11 @@ export const navItemsFor = (role) => {
   if (role === 'admin') {
     return [
       { label: 'Overview', icon: LayoutGrid, to: '/admin' },
-      { label: 'Users', icon: Users },
+      { label: 'Users', icon: Users, to: '/admin/users' },
       { label: 'Destinations', icon: MapPin, to: '/admin/destinations' },
-      { label: 'Packages', icon: Package },
-      { label: 'Bookings', icon: CalendarDays },
-      { label: 'Reviews', icon: Star },
+      { label: 'Packages', icon: Package, to: '/admin/packages' },
+      { label: 'Bookings', icon: CalendarDays, to: '/admin/bookings' },
+      { label: 'Reviews', icon: Star, to: '/admin/reviews' },
       { label: 'Profile', icon: User, to: '/profile' },
     ];
   }
@@ -25,7 +25,7 @@ export const navItemsFor = (role) => {
     { label: 'Overview', icon: LayoutGrid, to: '/traveller' },
     { label: 'My trips', icon: ArrowRight, to: '/traveller/trips' },
     { label: 'Bookings', icon: CalendarDays, to: '/traveller/bookings' },
-    { label: 'Wishlist', icon: Heart },
+    { label: 'Wishlist', icon: Heart, to: '/traveller/wishlist' },
     { label: 'Explore', icon: Search, to: '/packages' },
     { label: 'Profile', icon: User, to: '/profile' },
   ];

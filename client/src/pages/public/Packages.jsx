@@ -9,6 +9,7 @@ import Pagination from '../../components/Pagination';
 import Chip from '../../components/ui/Chip';
 import Button from '../../components/ui/Button';
 import { Select } from '../../components/ui/Input';
+import useWishlist from '../../hooks/useWishlist';
 import { SkeletonRows, EmptyState, ErrorState } from '../../components/ListState';
 import { formatPrice, typePlural } from '../../utils/format';
 
@@ -16,6 +17,7 @@ const types = [{ label: 'All', value: '' }, ...Object.entries(typePlural).map(([
 const MAX_PRICE = 40000;
 
 export default function Packages() {
+  const { heartProps } = useWishlist();
   const [params, setParams] = useSearchParams();
   const type = params.get('type') || '';
   const destination = params.get('destination') || '';
@@ -154,7 +156,7 @@ export default function Packages() {
               action={<Button variant="outline" small onClick={() => setParams({})}>Clear all filters</Button>}
             />
           )}
-          {!loading && !error && items.map((p) => <PackageRow key={p._id} pkg={p} />)}
+          {!loading && !error && items.map((p) => <PackageRow key={p._id} pkg={p} {...heartProps('package', p)} />)}
           <Pagination pagination={data?.pagination} onChange={(p) => update({ page: p > 1 ? String(p) : '' })} />
         </div>
       </div>

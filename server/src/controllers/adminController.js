@@ -2,6 +2,7 @@ const User = require('../models/User');
 const Package = require('../models/Package');
 const Booking = require('../models/Booking');
 const Review = require('../models/Review');
+const Destination = require('../models/Destination');
 const reviewService = require('../services/reviewService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -13,7 +14,7 @@ const countBy = async (Model, field, values) => {
 };
 
 const stats = asyncHandler(async (req, res) => {
-  const [users, packages, bookings, totalUsers, totalPackages, totalBookings, reviews] = await Promise.all([
+  const [users, packages, bookings, totalUsers, totalPackages, totalBookings, reviews, destinations] = await Promise.all([
     countBy(User, 'role', ['traveller', 'provider', 'admin']),
     countBy(Package, 'status', ['draft', 'published', 'paused']),
     countBy(Booking, 'status', ['pending', 'confirmed', 'rejected', 'cancelled', 'completed']),
@@ -21,11 +22,12 @@ const stats = asyncHandler(async (req, res) => {
     Package.countDocuments(),
     Booking.countDocuments(),
     Review.countDocuments(),
+    Destination.countDocuments(),
   ]);
   res.json({
     success: true,
     message: 'Stats fetched',
-    data: { users: { total: totalUsers, ...users }, packages: { total: totalPackages, ...packages }, bookings: { total: totalBookings, ...bookings }, reviews },
+    data: { users: { total: totalUsers, ...users }, packages: { total: totalPackages, ...packages }, bookings: { total: totalBookings, ...bookings }, reviews, destinations },
   });
 });
 
