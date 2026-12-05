@@ -3,6 +3,7 @@ const authRoutes = require('./authRoutes');
 const userRoutes = require('./userRoutes');
 const destinationRoutes = require('./destinationRoutes');
 const packageRoutes = require('./packageRoutes');
+const tripRoutes = require('./tripRoutes');
 
 const router = express.Router();
 
@@ -14,5 +15,6 @@ router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/destinations', destinationRoutes);
 router.use('/packages', packageRoutes);
+router.use('/trips', tripRoutes);
 
 module.exports = router;
