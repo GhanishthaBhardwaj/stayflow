@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Package = require('../models/Package');
+const Booking = require('../models/Booking');
 const Destination = require('../models/Destination');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
@@ -126,7 +127,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const hasFutureBookings = (packageId) =>
-  mongoose.connection.collection('bookings').countDocuments({
+  Booking.countDocuments({
     package: packageId,
     status: { $in: ['pending', 'confirmed'] },
     endDate: { $gte: new Date() },
