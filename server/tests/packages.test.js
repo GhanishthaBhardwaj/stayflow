@@ -89,6 +89,16 @@ describe('GET /api/packages', () => {
     expect(await titles('destination=nowhere')).toEqual([]);
   });
 
+  it('filters by guests, minimum rating and destination name in the search', async () => {
+    const host = await makeHost();
+    await makePackage(host, { title: 'Big villa', capacity: 6, avgRating: 4.6, reviewCount: 3 });
+    await makePackage(host, { title: 'Small room', capacity: 2, avgRating: 3.9, reviewCount: 2 });
+    const titles = async (q) => (await request(app).get(`/api/packages?${q}`)).body.data.packages.map((p) => p.title).sort();
+    expect(await titles('guests=4')).toEqual(['Big villa']);
+    expect(await titles('minRating=4.5')).toEqual(['Big villa']);
+    expect(await titles('search=goa')).toEqual(['Big villa', 'Small room']);
+  });
+
   it('sorts and paginates', async () => {
     const host = await makeHost();
     await makePackage(host, { title: 'B', price: 3000 });

@@ -76,7 +76,40 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 4. Demo logins (from `server/.env`): `admin@stayflow.com`, `provider@stayflow.com`, `traveller@stayflow.com`.
 5. Tests: `npm test` in `server`. They use their own in-memory database.
 
-## Part 3: Destinations + packages (plan)
-- Server: Destination and Package models, validators, controllers, routes (`/destinations`, `/packages`), optional-login middleware for public routes that show more to owners and admins, paging helper, tests.
-- Client: api files for destinations and packages, shared PackageCard and DestinationCard, public Home, Destinations, Destination detail, Packages, Package detail, provider My packages and Package form (create and edit), admin Destinations.
-- Seed: 7 destinations, 2 providers, 14 packages, photos taken from the prototype and saved in `client/public/images/`.
+## Part 3: Destinations + packages (done)
+
+### Built
+- Server: Destination and Package models (section 5), Zod validators, controllers, routes for  and , and  so public routes show more to owners and admins.  holds paging and regex escaping.
+- Destinations: list (search, category, paging, starting stay price), details by slug with published packages, admin create, update and delete. The slug comes from the name. Delete returns 409 while packages use the destination.
+- Packages: public list (destination id or slug, type, price range, search that also matches destination name, guests, minimum rating, sort, paging; only published packages from active providers), details with visible reviews, provider own list, create, edit, delete, publish or pause. Ownership check returns 403 "Not your package" for another provider. Delete returns 409 when pending or confirmed bookings end today or later. Admin can edit any package and list every status with .
+- Client: Home, Destinations, Destination detail, Packages with filters, Package detail, provider My packages and Add or Edit package, admin Destinations list and form. Shared PackageCard, PackageRow, DestinationCard, Pagination, skeleton, empty and error states, Chip, and hooks useFetch, useTitle, useReveal (fade up on scroll). Sidebar items for these pages are enabled.
+- Seed: 4 accounts (admin, provider Coastal Stays, provider2 Himalayan Trails, traveller Priya Sharma), 7 destinations in all 5 categories, 15 packages of all 3 types in published, paused and draft states. Photos are the prototype photos saved in .
+
+### Tests
+Unknown command: "test"
+
+
+Did you mean this?
+  npm test # Test a package
+To see a list of supported npm commands, run:
+  npm help in : 4 suites, 81 tests, all passing. Destinations and packages cover success, 401, 403 (role and owner), 400, 404 and 409 where they apply.
+
+### Checks
+-  passes.
+- Playwright at 1440, 820 and 390 px on every new page: no horizontal overflow, no console errors, one H1 and a unique title each.
+- Browser flow passes: admin adds a destination, provider adds a draft (hidden from the public), publishes it (traveller finds it and opens it), deletes it with a confirm dialog, admin deletes the destination.
+- Pixel comparison with the prototype at 1440 px, photos masked, same font in both. Home: 0.7 to 3.2 percent per 600px band (hero 3.2). Search top band 2.2 percent, detail top bands 3.8 and 4.4 percent. Lower bands differ because the prototype shows sample content the live pages do not have yet (booking box in Part 5, only 3 sample results, amenity filters).
+
+### Done when
+Provider A gets 403 editing provider B's package. Proved by the Jest test "gives provider A a 403 when editing provider B package" and by the browser run: provider2 sends a PUT for provider's package and gets "403 Not your package".
+
+### Decisions and notes
+- Heart buttons are drawn only where a card gets a save handler. They are wired in Part 6.
+- Hero search: the Dates field is for show (availability is checked at booking). Travellers filters packages by capacity.
+- Review lists on package pages read the reviews collection directly until the Review model arrives in Part 6. The delete check reads the bookings collection directly until the Booking model arrives in Part 5.
+
+### Needs Ghanishtha
+- The packages filter sidebar in the prototype has Amenities. There is no amenity field in the data model, so it is replaced by Destination and Guests filters.
+- Prototype's Show all photos button on the detail page is not built (needs a photo viewer, not in the blueprint).
+- Seed photos are the prototype photos. Part 7 swaps in Unsplash photos.
+- Home mosaic shows the first five destinations by name. Say if you want a fixed featured set.

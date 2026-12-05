@@ -28,21 +28,25 @@
   --radius-search: 16px;
 }
 
+@layer base {
 html { scroll-behavior: auto; }
 body { margin: 0; font: 15px/1.55 'General Sans', system-ui, sans-serif; color: #0F1B2D; background: #F6F5F1; }
-h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
+}
 
-.serif { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.02em; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
-.eyebrow { font-size: 14px; font-weight: 500; color: #5B6170; }
-.link { font-size: 14px; font-weight: 600; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
-.logo { font-family: var(--font-serif); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: 9px; }
-.logo::before { content: ''; width: 22px; height: 22px; border-radius: 6px; background: #E8A33D radial-gradient(circle at 70% 30%, #0F1B2D 0 3px, transparent 4px); }
-.card { background: #fff; border: 1px solid #E4E1D8; border-radius: 14px; }
-.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
-.page { animation: sIn 0.5s ease both; }
+@layer components {
+  .serif { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.02em; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+  @media (max-width: 900px) { .wrap { padding-left: 20px; padding-right: 20px; } }
+  .eyebrow { font-size: 14px; font-weight: 500; color: #5B6170; }
+  .link { font-size: 14px; font-weight: 600; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
+  .logo { font-family: var(--font-serif); font-size: 22px; font-weight: 700; letter-spacing: -0.03em; display: inline-flex; align-items: center; gap: 9px; }
+  .logo::before { content: ''; width: 22px; height: 22px; border-radius: 6px; background: #E8A33D radial-gradient(circle at 70% 30%, #0F1B2D 0 3px, transparent 4px); }
+  .card { background: #fff; border: 1px solid #E4E1D8; border-radius: 14px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .page { animation: sIn 0.5s ease both; }
+}
 
 @keyframes sIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes up { from { transform: translateY(105%); } to { transform: none; } }
@@ -70,15 +74,17 @@ button { font: inherit; cursor: pointer; }
 
 [data-fu] { opacity: 0; transform: translateY(32px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 [data-fu][data-in] { opacity: 1; transform: none; }
-.kb { animation: kb 20s ease-out both; }
-@keyframes kb { from { transform: scale(1.12); } to { transform: scale(1); } }
-.hw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
-.hw > span { display: inline-block; transform: translateY(110%); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.hw.in > span { transform: none; }
-.ph { overflow: hidden; background: #ccc; }
-.ph > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
-a:hover .ph > img, article:hover .ph > img { transform: scale(1.05); }
-.skeleton { background: linear-gradient(90deg, #EFEDE6 25%, #F6F5F1 50%, #EFEDE6 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@layer components {
+  .kb { animation: kb 20s ease-out both; }
+  @keyframes kb { from { transform: scale(1.12); } to { transform: scale(1); } }
+  .hw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+  .hw > span { display: inline-block; transform: translateY(110%); transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .hw.in > span { transform: none; }
+  .ph { overflow: hidden; background: #ccc; }
+  .ph > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  a:hover .ph > img, article:hover .ph > img { transform: scale(1.05); }
+  .skeleton { background: linear-gradient(90deg, #EFEDE6 25%, #F6F5F1 50%, #EFEDE6 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+}
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {

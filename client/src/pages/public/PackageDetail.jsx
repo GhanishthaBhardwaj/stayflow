@@ -22,11 +22,10 @@ function Gallery({ images, title }) {
     : others.length
       ? 'min-[700px]:grid-cols-[2fr_1fr]'
       : '';
-  const mainSpan = mosaic || others.length ? 'min-[700px]:row-span-2' : '';
 
   return (
     <div className={`grid gap-2.5 h-[260px] min-[700px]:h-[490px] ${layout}`} style={!mosaic && others.length ? { gridTemplateRows: `repeat(${others.length}, 1fr)` } : undefined}>
-      <div className={`ph relative rounded-photo ${mainSpan}`}><img src={main} alt={title} /></div>
+      <div className="ph relative rounded-photo" style={others.length ? { gridRow: `span ${mosaic ? 2 : others.length}` } : undefined}><img src={main} alt={title} /></div>
       {others.map((url) => (
         <div key={url} className="ph relative rounded-photo hidden min-[700px]:block"><img src={url} alt="" loading="lazy" /></div>
       ))}
@@ -79,7 +78,7 @@ export default function PackageDetail() {
           <h1 className="serif text-[clamp(32px,4.4vw,42px)] leading-[1.08]">{pkg.title}</h1>
           <p className="text-mut mt-2">
             {pkg.reviewCount > 0 && <><b className="text-ink">★ {pkg.avgRating.toFixed(1)}</b> · {pkg.reviewCount} {pkg.reviewCount === 1 ? 'review' : 'reviews'} · </>}
-            {pkg.destination.name}, {pkg.destination.state} · Hosted by {pkg.provider.name}
+            {[...new Set([pkg.destination.name, pkg.destination.state])].join(', ')} · Hosted by {pkg.provider.name}
           </p>
         </div>
         <div className="flex gap-2.5">
