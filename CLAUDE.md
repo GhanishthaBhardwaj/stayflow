@@ -13,6 +13,10 @@ StayFlow is a MERN travel planning and booking platform covering every requireme
 - Every page matches `design/StayFlow_UI_Prototype_v5.html` exactly (see section 11).
 - If something is unclear or missing, STOP and ask. Do not guess or use placeholders silently.
 - After every part, update PROGRESS.md: what was built, test results, anything pending.
+- Commits: author is only Ghanishtha Bhardwaj. Never add Co-Authored-By, "Generated with", or any Claude/AI/assistant mention in commits, code, README or PROGRESS.md.
+- Commit messages: short, lowercase, plain, like a student writes them. Examples: "add user model", "login and register routes", "fix cookie on logout", "booking status rules". No emojis, no "feat:" prefixes, no long descriptions.
+- Commit often: small commits after each working piece, not one big commit per part.
+- Work fast: use sensible defaults, only ask me when you truly cannot continue (missing key, missing design info).
 
 ## 1. Scope
 
