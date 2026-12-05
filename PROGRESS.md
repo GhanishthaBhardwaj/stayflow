@@ -68,3 +68,10 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 ### Changes after review
 - Font is now General Sans from Fontshare for the whole site (approved change from the prototype). CSP allows api.fontshare.com and cdn.fontshare.com. Heading letter-spacing is -0.02em.
 - CLAUDE.md has the new font line and the rule against AI-sounding text.
+
+## How to start
+1. MongoDB runs as a Windows service named MongoDB and starts with Windows. Check it with `Get-Service MongoDB` in PowerShell.
+2. Server: `cd server`, then `npm run seed` (first time only), then `npm run dev`. It runs on port 5000.
+3. Client: `cd client`, then `npm run dev`. It runs on http://localhost:5173 and sends `/api` to the server.
+4. Demo logins (from `server/.env`): `admin@stayflow.com`, `provider@stayflow.com`, `traveller@stayflow.com`.
+5. Tests: `npm test` in `server`. They use their own in-memory database.
