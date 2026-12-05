@@ -1,0 +1,19 @@
+const variants = {
+  primary: 'bg-sun text-ink hover:bg-sund',
+  dark: 'bg-ink text-white hover:bg-pine',
+  outline: 'bg-transparent border-ink text-ink hover:bg-ink hover:text-white',
+  light: 'bg-white text-ink hover:bg-sand',
+};
+
+export default function Button({ variant = 'primary', small = false, className = '', loading = false, children, ...props }) {
+  const size = small ? 'min-h-9 px-4 text-[13px]' : 'min-h-[46px] px-[22px] text-sm';
+  return (
+    <button
+      className={`inline-flex items-center justify-center gap-2 border border-transparent rounded-btn font-semibold transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${size} ${variants[variant]} ${className}`}
+      disabled={loading || props.disabled}
+      {...props}
+    >
+      {loading ? 'Please wait...' : children}
+    </button>
+  );
+}
