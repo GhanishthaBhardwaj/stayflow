@@ -6,6 +6,9 @@ const packageRoutes = require('./packageRoutes');
 const tripRoutes = require('./tripRoutes');
 const bookingRoutes = require('./bookingRoutes');
 const paymentRoutes = require('./paymentRoutes');
+const reviewRoutes = require('./reviewRoutes');
+const wishlistRoutes = require('./wishlistRoutes');
+const adminRoutes = require('./adminRoutes');
 
 const router = express.Router();
 
@@ -20,5 +23,8 @@ router.use('/packages', packageRoutes);
 router.use('/trips', tripRoutes);
 router.use('/bookings', bookingRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/reviews', reviewRoutes);
+router.use('/wishlist', wishlistRoutes);
+router.use('/admin', adminRoutes);
 
 module.exports = router;

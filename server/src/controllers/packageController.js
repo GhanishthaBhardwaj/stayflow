@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Package = require('../models/Package');
 const Booking = require('../models/Booking');
+const Review = require('../models/Review');
 const Destination = require('../models/Destination');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
@@ -98,11 +99,7 @@ const getOne = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Package not found');
   }
 
-  const reviews = await mongoose.connection
-    .collection('reviews')
-    .find({ package: pkg._id, isHidden: { $ne: true } })
-    .sort({ createdAt: -1 })
-    .toArray();
+  const reviews = await Review.find({ package: pkg._id, isHidden: false }).sort({ createdAt: -1 }).populate('user', 'name');
 
   res.json({ success: true, message: 'Package fetched', data: { package: pkg, reviews } });
 });
