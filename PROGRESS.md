@@ -75,3 +75,8 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 3. Client: `cd client`, then `npm run dev`. It runs on http://localhost:5173 and sends `/api` to the server.
 4. Demo logins (from `server/.env`): `admin@stayflow.com`, `provider@stayflow.com`, `traveller@stayflow.com`.
 5. Tests: `npm test` in `server`. They use their own in-memory database.
+
+## Part 3: Destinations + packages (plan)
+- Server: Destination and Package models, validators, controllers, routes (`/destinations`, `/packages`), optional-login middleware for public routes that show more to owners and admins, paging helper, tests.
+- Client: api files for destinations and packages, shared PackageCard and DestinationCard, public Home, Destinations, Destination detail, Packages, Package detail, provider My packages and Package form (create and edit), admin Destinations.
+- Seed: 7 destinations, 2 providers, 14 packages, photos taken from the prototype and saved in `client/public/images/`.
