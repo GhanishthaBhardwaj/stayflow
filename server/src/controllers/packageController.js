@@ -1,0 +1,148 @@
+const mongoose = require('mongoose');
+const Package = require('../models/Package');
+const Destination = require('../models/Destination');
+const User = require('../models/User');
+const ApiError = require('../utils/ApiError');
+const asyncHandler = require('../utils/asyncHandler');
+const { getPaging, pagination, escapeRegex } = require('../utils/paginate');
+
+const sorts = {
+  recommended: { avgRating: -1, reviewCount: -1, createdAt: -1 },
+  price_asc: { price: 1 },
+  price_desc: { price: -1 },
+  rating: { avgRating: -1 },
+  newest: { createdAt: -1 },
+};
+
+const publicFilter = async () => {
+  const inactiveProviders = await User.find({ isActive: false }).distinct('_id');
+  return { status: 'published', provider: { $nin: inactiveProviders } };
+};
+
+const populateList = (query) => query.populate('destination', 'name slug').populate('provider', 'name');
+
+const findOwned = async (req) => {
+  const pkg = await Package.findById(req.params.id);
+  if (!pkg) throw new ApiError(404, 'Package not found');
+  if (!pkg.provider.equals(req.user._id) && req.user.role !== 'admin') {
+    throw new ApiError(403, 'Not your package');
+  }
+  return pkg;
+};
+
+const checkDestination = async (id) => {
+  if (!mongoose.isValidObjectId(id) || !(await Destination.exists({ _id: id }))) {
+    throw new ApiError(400, 'Destination not found');
+  }
+};
+
+const priceUnitFor = (type) => (type === 'stay' ? 'per night' : 'per person');
+
+const list = asyncHandler(async (req, res) => {
+  const paging = getPaging(req.query);
+  const { search, sort, type, destination, minPrice, maxPrice, status } = req.query;
+  const isAdmin = req.user && req.user.role === 'admin';
+
+  const filter = isAdmin && status ? (status === 'all' ? {} : { status }) : await publicFilter();
+
+  if (type) filter.type = type;
+  if (destination) {
+    if (mongoose.isValidObjectId(destination)) {
+      filter.destination = destination;
+    } else {
+      const found = await Destination.findOne({ slug: destination });
+      filter.destination = found ? found._id : null;
+    }
+  }
+  if (minPrice || maxPrice) {
+    filter.price = {};
+    if (minPrice) filter.price.$gte = Number(minPrice);
+    if (maxPrice) filter.price.$lte = Number(maxPrice);
+  }
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ title: regex }, { description: regex }];
+  }
+
+  const total = await Package.countDocuments(filter);
+  const packages = await populateList(
+    Package.find(filter).sort(sorts[sort] || sorts.recommended).skip(paging.skip).limit(paging.limit)
+  );
+
+  res.json({ success: true, message: 'Packages fetched', data: { packages, pagination: pagination(paging, total) } });
+});
+
+const mine = asyncHandler(async (req, res) => {
+  const paging = getPaging(req.query);
+  const filter = { provider: req.user._id };
+  if (req.query.status) filter.status = req.query.status;
+
+  const total = await Package.countDocuments(filter);
+  const packages = await populateList(Package.find(filter).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit));
+
+  res.json({ success: true, message: 'Your packages', data: { packages, pagination: pagination(paging, total) } });
+});
+
+const getOne = asyncHandler(async (req, res) => {
+  const pkg = await Package.findById(req.params.id)
+    .populate('destination', 'name slug state bestTimeToVisit')
+    .populate('provider', 'name isActive');
+  if (!pkg) throw new ApiError(404, 'Package not found');
+
+  const canSeeAll = req.user && (req.user.role === 'admin' || pkg.provider._id.equals(req.user._id));
+  if (!canSeeAll && (pkg.status !== 'published' || !pkg.provider.isActive)) {
+    throw new ApiError(404, 'Package not found');
+  }
+
+  const reviews = await mongoose.connection
+    .collection('reviews')
+    .find({ package: pkg._id, isHidden: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  res.json({ success: true, message: 'Package fetched', data: { package: pkg, reviews } });
+});
+
+const create = asyncHandler(async (req, res) => {
+  await checkDestination(req.body.destination);
+  const pkg = await Package.create({
+    ...req.body,
+    priceUnit: priceUnitFor(req.body.type),
+    provider: req.user._id,
+  });
+  res.status(201).json({ success: true, message: 'Package created', data: { package: pkg } });
+});
+
+const update = asyncHandler(async (req, res) => {
+  const pkg = await findOwned(req);
+  await checkDestination(req.body.destination);
+  const { status, ...fields } = req.body;
+  pkg.set({ ...fields, priceUnit: priceUnitFor(fields.type) });
+  await pkg.save();
+  res.json({ success: true, message: 'Package updated', data: { package: pkg } });
+});
+
+const hasFutureBookings = (packageId) =>
+  mongoose.connection.collection('bookings').countDocuments({
+    package: packageId,
+    status: { $in: ['pending', 'confirmed'] },
+    endDate: { $gte: new Date() },
+  });
+
+const remove = asyncHandler(async (req, res) => {
+  const pkg = await findOwned(req);
+  if (await hasFutureBookings(pkg._id)) {
+    throw new ApiError(409, 'This package has upcoming bookings. Pause it instead');
+  }
+  await pkg.deleteOne();
+  res.json({ success: true, message: 'Package deleted', data: {} });
+});
+
+const setStatus = asyncHandler(async (req, res) => {
+  const pkg = await findOwned(req);
+  pkg.status = req.body.status;
+  await pkg.save();
+  res.json({ success: true, message: `Package ${pkg.status}`, data: { package: pkg } });
+});
+
+module.exports = { list, mine, getOne, create, update, remove, setStatus, publicFilter };

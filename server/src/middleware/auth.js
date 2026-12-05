@@ -16,6 +16,20 @@ const protect = asyncHandler(async (req, res, next) => {
   next();
 });
 
+const optionalAuth = asyncHandler(async (req, res, next) => {
+  const token = req.cookies && req.cookies.token;
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, env.jwtSecret);
+      const user = await User.findById(decoded.id);
+      if (user && user.isActive) req.user = user;
+    } catch (err) {
+      req.user = undefined;
+    }
+  }
+  next();
+});
+
 const authorize = (...roles) => (req, res, next) => {
   if (!roles.includes(req.user.role)) {
     return next(new ApiError(403, 'You do not have permission to do this'));
@@ -23,4 +37,4 @@ const authorize = (...roles) => (req, res, next) => {
   next();
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, optionalAuth, authorize };
