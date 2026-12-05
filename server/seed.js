@@ -1,11 +1,147 @@
 const mongoose = require('mongoose');
 const connectDB = require('./src/config/db');
 const User = require('./src/models/User');
+const Destination = require('./src/models/Destination');
+const Package = require('./src/models/Package');
 
 const accounts = [
   { name: 'StayFlow Admin', email: 'admin@stayflow.com', role: 'admin', passwordKey: 'SEED_ADMIN_PASSWORD' },
-  { name: 'Demo Provider', email: 'provider@stayflow.com', role: 'provider', passwordKey: 'SEED_PROVIDER_PASSWORD' },
-  { name: 'Demo Traveller', email: 'traveller@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
+  { name: 'Coastal Stays', email: 'provider@stayflow.com', role: 'provider', passwordKey: 'SEED_PROVIDER_PASSWORD' },
+  { name: 'Himalayan Trails', email: 'provider2@stayflow.com', role: 'provider', passwordKey: 'SEED_PROVIDER_PASSWORD' },
+  { name: 'Priya Sharma', email: 'traveller@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
+];
+
+const img = (...names) => names.map((n) => `/images/${n}.jpg`);
+
+const destinations = [
+  {
+    name: 'Goa', state: 'Goa', category: 'beach', bestTimeToVisit: 'November to February',
+    description: 'Long beaches from Candolim to Palolem, Portuguese lanes in Panaji and beach shacks that serve fresh seafood until late.',
+    imageUrls: img('goa', 'lifeguard'),
+  },
+  {
+    name: 'Manali', state: 'Himachal Pradesh', category: 'mountain', bestTimeToVisit: 'October to June',
+    description: 'A river valley town below the Rohtang pass. Pine forests, snow in winter, and Solang valley for paragliding in summer.',
+    imageUrls: img('manali', 'river'),
+  },
+  {
+    name: 'Ladakh', state: 'Ladakh', category: 'adventure', bestTimeToVisit: 'May to September',
+    description: 'High desert, monasteries and some of the highest motorable roads in the world. The passes open from late May.',
+    imageUrls: img('ladakh'),
+  },
+  {
+    name: 'Jaipur', state: 'Rajasthan', category: 'heritage', bestTimeToVisit: 'October to March',
+    description: 'The pink city. Hawa Mahal, Amber Fort, bazaars for block prints and jewellery, and dal baati in every lane.',
+    imageUrls: img('jaipur'),
+  },
+  {
+    name: 'Udaipur', state: 'Rajasthan', category: 'heritage', bestTimeToVisit: 'September to March',
+    description: 'City of lakes. The City Palace rises above Lake Pichola, with havelis, boat rides and rooftop dinners at sunset.',
+    imageUrls: img('udaipur', 'udaipur-lakes'),
+  },
+  {
+    name: 'Rishikesh', state: 'Uttarakhand', category: 'adventure', bestTimeToVisit: 'September to June',
+    description: 'Rafting on the Ganga, riverside camps, yoga ashrams and the evening aarti at Triveni Ghat.',
+    imageUrls: img('river'),
+  },
+  {
+    name: 'Kochi', state: 'Kerala', category: 'city', bestTimeToVisit: 'October to March',
+    description: 'A port city with Chinese fishing nets, Fort Kochi cafes and the starting point for houseboats on the Alleppey backwaters.',
+    imageUrls: img('kerala', 'backwaters'),
+  },
+];
+
+const packages = [
+  {
+    owner: 'provider@stayflow.com', destination: 'Goa', type: 'stay', title: 'Ocean View Villa', price: 4200, capacity: 4,
+    description: 'A beachfront villa with a private pool and a sea-view deck, five minutes on foot from Candolim beach. Two bedrooms and a full kitchen.',
+    inclusions: ['Private pool', 'Breakfast', 'Wi-Fi', 'Free parking', 'Air conditioning', 'Airport pickup'],
+    imageUrls: img('villa', 'infinity-pool', 'bedroom', 'living'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Goa', type: 'stay', title: 'Palolem Beach Huts', price: 1900, capacity: 2,
+    description: 'Wooden huts a few steps from the sand at Palolem. Sea view from the porch, a simple breakfast and a hammock.',
+    inclusions: ['Sea view', 'Wi-Fi', 'Breakfast', 'Hammock'],
+    imageUrls: img('beach-huts'), status: 'paused',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Goa', type: 'stay', title: 'Fontainhas Heritage Rooms', price: 2800, capacity: 2,
+    description: 'Four rooms in a restored Portuguese house in the Fontainhas quarter of Panaji. Tiled floors, high ceilings and a courtyard.',
+    inclusions: ['Wi-Fi', 'Breakfast', 'Air conditioning'],
+    imageUrls: img('heritage-room', 'bedroom'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Goa', type: 'tour', title: 'Old Goa Churches and Spice Farm', price: 3200, capacity: 12, durationDays: 1,
+    description: 'A day tour of the Basilica of Bom Jesus and Se Cathedral, followed by a spice plantation walk and a Goan lunch.',
+    inclusions: ['Guide', 'Lunch', 'Entry tickets', 'Hotel pickup'],
+    imageUrls: img('goa'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Udaipur', type: 'tour', title: 'Lakes of Udaipur', price: 12900, capacity: 10, durationDays: 3,
+    description: 'Three days around Udaipur: City Palace, a sunset boat ride on Lake Pichola, Sajjangarh and a day trip to Kumbhalgarh.',
+    inclusions: ['2 nights in a haveli', 'Breakfast and dinner', 'Boat ride', 'Private car', 'Guide'],
+    imageUrls: img('udaipur-lakes', 'udaipur'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Udaipur', type: 'stay', title: 'Lake Pichola Haveli Stay', price: 3500, capacity: 3,
+    description: 'A family-run haveli on the Pichola waterfront. Rooms open to the lake, and the rooftop restaurant looks at the City Palace.',
+    inclusions: ['Lake view', 'Breakfast', 'Rooftop dinner', 'Wi-Fi'],
+    imageUrls: img('udaipur', 'heritage-room'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Jaipur', type: 'activity', title: 'Amber Fort and Old City Walk', price: 1500, capacity: 15, durationDays: 1,
+    description: 'A morning at Amber Fort, then a walk through the old city bazaars to Hawa Mahal with a local guide.',
+    inclusions: ['Guide', 'Entry tickets', 'Chai stop'],
+    imageUrls: img('jaipur'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Kochi', type: 'stay', title: 'Alleppey Houseboat Overnight', price: 7500, capacity: 4,
+    description: 'An overnight stay on a traditional kettuvallam houseboat on the Vembanad backwaters, with a cook on board.',
+    inclusions: ['Meals', 'Air conditioning', 'Cook on board', 'Sunset cruise'],
+    imageUrls: img('backwaters', 'kerala'), status: 'published',
+  },
+  {
+    owner: 'provider@stayflow.com', destination: 'Kochi', type: 'activity', title: 'Fort Kochi Heritage Walk', price: 900, capacity: 12, durationDays: 1,
+    description: 'A two-hour walk through Fort Kochi: Chinese fishing nets, Jew Town, St Francis Church and a tea stop at a spice market.',
+    inclusions: ['Guide', 'Tea and snacks'],
+    imageUrls: img('kerala'), status: 'draft',
+  },
+  {
+    owner: 'provider2@stayflow.com', destination: 'Manali', type: 'stay', title: 'Pine Forest Cabin', price: 3600, capacity: 4,
+    description: 'A timber cabin between the pines in Old Manali with a wood heater, a fireplace and a deck that faces the snow peaks.',
+    inclusions: ['Fireplace', 'Breakfast', 'Wi-Fi', 'Free parking'],
+    imageUrls: img('cabin', 'manali'), status: 'published',
+  },
+  {
+    owner: 'provider2@stayflow.com', destination: 'Manali', type: 'activity', title: 'Solang Paragliding', price: 2500, capacity: 8, durationDays: 1,
+    description: 'A tandem paraglide from the Solang valley ridge with a certified pilot. About 15 minutes in the air.',
+    inclusions: ['Certified pilot', 'Safety gear', 'Photos', 'Transfer from Manali'],
+    imageUrls: img('paragliding'), status: 'published',
+  },
+  {
+    owner: 'provider2@stayflow.com', destination: 'Ladakh', type: 'tour', title: 'Manali to Leh Bike Expedition', price: 32000, capacity: 8, durationDays: 7,
+    description: 'Seven days on Royal Enfield bikes over Rohtang, Baralacha La and Tanglang La, with a backup vehicle and a mechanic.',
+    inclusions: ['Bike and fuel', 'Backup vehicle', 'Camps and guesthouses', 'All meals', 'Permits'],
+    imageUrls: img('ladakh'), status: 'published',
+  },
+  {
+    owner: 'provider2@stayflow.com', destination: 'Ladakh', type: 'stay', title: 'Pangong Lake Camp', price: 2400, capacity: 4,
+    description: 'Tents on the shore of Pangong Tso with a heater, bedding and a shared dining tent. Open from May to September.',
+    inclusions: ['Dinner', 'Breakfast', 'Heater', 'Lakeside view'],
+    imageUrls: img('ladakh', 'river'), status: 'draft',
+  },
+  {
+    owner: 'provider2@stayflow.com', destination: 'Rishikesh', type: 'activity', title: 'Ganga Rafting from Shivpuri', price: 1200, capacity: 10, durationDays: 1,
+    description: 'A 16 km rafting run from Shivpuri to Rishikesh over grade 2 and 3 rapids, with a guide and a cliff jump stop.',
+    inclusions: ['Guide', 'Life jacket and helmet', 'Lunch', 'Transfer'],
+    imageUrls: img('river'), status: 'published',
+  },
+  {
+    owner: 'provider2@stayflow.com', destination: 'Rishikesh', type: 'stay', title: 'Riverside Camp Rishikesh', price: 2200, capacity: 6,
+    description: 'Swiss tents on a private stretch of beach on the Ganga above Rishikesh, with a bonfire and yoga in the morning.',
+    inclusions: ['Breakfast', 'Dinner', 'Bonfire', 'Morning yoga'],
+    imageUrls: img('river', 'manali'), status: 'published',
+  },
 ];
 
 const seed = async () => {
@@ -16,12 +152,32 @@ const seed = async () => {
   }
 
   await connectDB();
+
+  await Package.deleteMany({});
+  await Destination.deleteMany({});
   await User.deleteMany({ email: { $in: accounts.map((a) => a.email) } });
 
+  const users = {};
   for (const { passwordKey, ...account } of accounts) {
-    await User.create({ ...account, password: process.env[passwordKey] });
+    users[account.email] = await User.create({ ...account, password: process.env[passwordKey] });
     console.log(`Created ${account.role}: ${account.email}`);
   }
+
+  const created = {};
+  for (const item of destinations) {
+    const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    created[item.name] = await Destination.create({ ...item, slug, createdBy: users['admin@stayflow.com']._id });
+  }
+
+  for (const { owner, destination, ...item } of packages) {
+    await Package.create({
+      ...item,
+      priceUnit: item.type === 'stay' ? 'per night' : 'per person',
+      provider: users[owner]._id,
+      destination: created[destination]._id,
+    });
+  }
+  console.log(`Created ${destinations.length} destinations and ${packages.length} packages`);
 
   await mongoose.disconnect();
 };
