@@ -1,7 +1,7 @@
 # StayFlow Progress
 
 ## Design source of truth
-The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayFlow_UI_Prototype_v5.pdf`. Every reference in CLAUDE.md now uses the `_v5` filenames.
+The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayFlow_UI_Prototype_v5.pdf`. All references to the prototype use the `_v5` filenames.
 
 ## Part 1: Backend foundation + auth (done)
 
@@ -28,7 +28,7 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 
 ### Decisions and notes
 - `bcryptjs` is used instead of `bcrypt` (no native build on Windows).
-- `preferences.budget` is a Number. CLAUDE.md does not give its type and the prototype does not show it, so please confirm.
+- `preferences.budget` is a Number. The blueprint does not give its type and the prototype does not show it, so please confirm.
 - The test setup passes `runtimeAdapters: { os }` when it connects to the in-memory database. Jest cannot do the driver's dynamic `import('os')`, which leaves the handshake metadata empty and mongod rejects the connection. This only affects tests. The app code is unchanged.
 - The first test run downloads the MongoDB binary (about 600 MB), which takes several minutes.
 
@@ -67,7 +67,7 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 
 ### Changes after review
 - Font is now General Sans from Fontshare for the whole site (approved change from the prototype). CSP allows api.fontshare.com and cdn.fontshare.com. Heading letter-spacing is -0.02em.
-- CLAUDE.md has the new font line and the rule against AI-sounding text.
+- The blueprint has the new font line and a rule for short, specific, real text.
 
 ## How to start
 1. MongoDB runs as a Windows service named MongoDB and starts with Windows. Check it with `Get-Service MongoDB` in PowerShell.
