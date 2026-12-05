@@ -6,7 +6,7 @@ export const navItemsFor = (role) => {
       { label: 'Overview', icon: LayoutGrid, to: '/partner' },
       { label: 'My packages', icon: Package, to: '/partner/packages', exclude: '/partner/packages/new' },
       { label: 'Add package', icon: PlusSquare, to: '/partner/packages/new' },
-      { label: 'Booking requests', icon: Inbox },
+      { label: 'Booking requests', icon: Inbox, to: '/partner/bookings' },
       { label: 'Profile', icon: User, to: '/profile' },
     ];
   }
@@ -24,7 +24,7 @@ export const navItemsFor = (role) => {
   return [
     { label: 'Overview', icon: LayoutGrid, to: '/traveller' },
     { label: 'My trips', icon: ArrowRight, to: '/traveller/trips' },
-    { label: 'Bookings', icon: CalendarDays },
+    { label: 'Bookings', icon: CalendarDays, to: '/traveller/bookings' },
     { label: 'Wishlist', icon: Heart },
     { label: 'Explore', icon: Search, to: '/packages' },
     { label: 'Profile', icon: User, to: '/profile' },

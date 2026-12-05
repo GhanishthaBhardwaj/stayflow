@@ -5,12 +5,15 @@ const Destination = require('./src/models/Destination');
 const Package = require('./src/models/Package');
 const Trip = require('./src/models/Trip');
 const ItineraryItem = require('./src/models/ItineraryItem');
+const Booking = require('./src/models/Booking');
 
 const accounts = [
   { name: 'StayFlow Admin', email: 'admin@stayflow.com', role: 'admin', passwordKey: 'SEED_ADMIN_PASSWORD' },
   { name: 'Coastal Stays', email: 'provider@stayflow.com', role: 'provider', passwordKey: 'SEED_PROVIDER_PASSWORD' },
   { name: 'Himalayan Trails', email: 'provider2@stayflow.com', role: 'provider', passwordKey: 'SEED_PROVIDER_PASSWORD' },
   { name: 'Priya Sharma', email: 'traveller@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
+  { name: 'Rahul Mehta', email: 'traveller2@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
+  { name: 'Neha Iyer', email: 'traveller3@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
 ];
 
 const img = (...names) => names.map((n) => `/images/${n}.jpg`);
@@ -178,6 +181,21 @@ const trips = [
   },
 ];
 
+
+const bookings = [
+  { who: 'traveller@stayflow.com', title: 'Ocean View Villa', from: 20, to: 24, guests: 2, status: 'pending', pay: 'paid', paymentId: 'pay_TEST8F3K2' },
+  { who: 'traveller@stayflow.com', title: 'Pine Forest Cabin', from: 60, to: 64, guests: 3, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST4M7Q1' },
+  { who: 'traveller@stayflow.com', title: 'Lakes of Udaipur', from: -45, to: -43, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST2B9X5' },
+  { who: 'traveller@stayflow.com', title: 'Fontainhas Heritage Rooms', from: 40, to: 42, guests: 2, status: 'cancelled', pay: 'refunded', paymentId: 'pay_TEST6C1L8', reason: 'Dates changed at work' },
+  { who: 'traveller@stayflow.com', title: 'Solang Paragliding', from: 15, to: 15, guests: 2, status: 'rejected', pay: 'refunded', paymentId: 'pay_TEST3D5N2', reason: 'Paragliding is closed that week because of snow' },
+  { who: 'traveller@stayflow.com', title: 'Amber Fort and Old City Walk', from: 12, to: 12, guests: 2, status: 'pending', pay: 'unpaid' },
+  { who: 'traveller2@stayflow.com', title: 'Ocean View Villa', from: 5, to: 7, guests: 2, status: 'pending', pay: 'paid', paymentId: 'pay_TEST9H2K7' },
+  { who: 'traveller2@stayflow.com', title: 'Ganga Rafting from Shivpuri', from: 25, to: 25, guests: 4, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST1J8R3' },
+  { who: 'traveller3@stayflow.com', title: 'Ocean View Villa', from: 10, to: 12, guests: 2, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST7P4T6' },
+  { who: 'traveller3@stayflow.com', title: 'Ocean View Villa', from: -20, to: -17, guests: 3, status: 'completed', pay: 'paid', paymentId: 'pay_TEST5V3W9' },
+  { who: 'traveller3@stayflow.com', title: 'Alleppey Houseboat Overnight', from: -12, to: -10, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST8Z6Y4' },
+];
+
 const seed = async () => {
   for (const account of accounts) {
     if (!process.env[account.passwordKey]) {
@@ -187,6 +205,7 @@ const seed = async () => {
 
   await connectDB();
 
+  await Booking.deleteMany({});
   await ItineraryItem.deleteMany({});
   await Trip.deleteMany({});
   await Package.deleteMany({});
@@ -230,6 +249,44 @@ const seed = async () => {
     }
   }
   console.log(`Created ${trips.length} trips`);
+
+  const createdPackages = await Package.find({});
+  const byTitle = Object.fromEntries(createdPackages.map((p) => [p.title, p]));
+  let refNumber = 142;
+  for (const item of bookings) {
+    const pkg = byTitle[item.title];
+    const traveller = users[item.who];
+    const provider = Object.values(users).find((u) => u._id.equals(pkg.provider));
+    const startDate = daysFromNow(item.from);
+    const endDate = daysFromNow(item.to);
+    const nights = Math.round((endDate - startDate) / 86400000);
+    const totalAmount = pkg.type === 'stay' ? pkg.price * nights : pkg.price * item.guests;
+    const history = [{ status: 'pending', by: traveller._id, at: daysFromNow(item.from - 10) }];
+    if (['confirmed', 'completed'].includes(item.status)) history.push({ status: 'confirmed', by: provider._id, at: daysFromNow(item.from - 8) });
+    if (item.status === 'completed') history.push({ status: 'completed', by: provider._id, at: daysFromNow(item.to + 1) });
+    if (item.status === 'rejected') history.push({ status: 'rejected', by: provider._id, at: daysFromNow(item.from - 9) });
+    if (item.status === 'cancelled') history.push({ status: 'cancelled', by: traveller._id, at: daysFromNow(item.from - 20) });
+    await Booking.create({
+      bookingRef: `SF-${new Date().getFullYear()}-${String(refNumber).padStart(6, '0')}`,
+      startDate,
+      endDate,
+      guests: item.guests,
+      unitPrice: pkg.price,
+      totalAmount,
+      status: item.status,
+      paymentStatus: item.pay,
+      razorpayOrderId: item.paymentId ? item.paymentId.replace('pay_', 'order_') : undefined,
+      razorpayPaymentId: item.paymentId,
+      cancelReason: item.reason,
+      statusHistory: history,
+      traveller: traveller._id,
+      package: pkg._id,
+      provider: provider._id,
+    });
+    refNumber += 7;
+  }
+  console.log(`Created ${bookings.length} bookings`);
+
 
   await mongoose.disconnect();
 };

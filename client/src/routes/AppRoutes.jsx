@@ -21,6 +21,13 @@ import PackageDetail from '../pages/public/PackageDetail';
 import MyTrips from '../pages/traveller/MyTrips';
 import TripForm from '../pages/traveller/TripForm';
 import TripPlanner from '../pages/traveller/TripPlanner';
+import Checkout from '../pages/traveller/Checkout';
+import Payment from '../pages/traveller/Payment';
+import Confirmed from '../pages/traveller/Confirmed';
+import MyBookings from '../pages/traveller/MyBookings';
+import BookingDetail from '../pages/traveller/BookingDetail';
+import BookingRequests from '../pages/partner/BookingRequests';
+import CheckoutLayout from '../components/layout/CheckoutLayout';
 import MyPackages from '../pages/partner/MyPackages';
 import PackageForm from '../pages/partner/PackageForm';
 import AdminDestinations from '../pages/admin/Destinations';
@@ -44,10 +51,19 @@ export default function AppRoutes() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        <Route element={<RoleRoute roles={['traveller']} />}>
+          <Route element={<CheckoutLayout />}>
+            <Route path="/packages/:id/book" element={<Checkout />} />
+            <Route path="/bookings/:id/pay" element={<Payment />} />
+          </Route>
+          <Route path="/bookings/:id/confirmed" element={<Confirmed />} />
+        </Route>
         <Route element={<DashboardLayout />}>
           <Route element={<RoleRoute roles={['traveller']} />}>
             <Route path="/traveller" element={<Dashboard />} />
             <Route path="/traveller/trips" element={<MyTrips />} />
+            <Route path="/traveller/bookings" element={<MyBookings />} />
+            <Route path="/traveller/bookings/:id" element={<BookingDetail />} />
             <Route path="/traveller/trips/new" element={<TripForm />} />
             <Route path="/traveller/trips/:id" element={<TripPlanner />} />
             <Route path="/traveller/trips/:id/edit" element={<TripForm />} />
@@ -55,6 +71,7 @@ export default function AppRoutes() {
           <Route element={<RoleRoute roles={['provider']} />}>
             <Route path="/partner" element={<Dashboard />} />
             <Route path="/partner/packages" element={<MyPackages />} />
+            <Route path="/partner/bookings" element={<BookingRequests />} />
             <Route path="/partner/packages/new" element={<PackageForm />} />
             <Route path="/partner/packages/:id/edit" element={<PackageForm />} />
           </Route>

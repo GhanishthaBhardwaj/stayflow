@@ -5,6 +5,7 @@ import useFetch from '../../hooks/useFetch';
 import useTitle from '../../hooks/useTitle';
 import { getPackage } from '../../api/packages';
 import Button from '../../components/ui/Button';
+import BookingWidget from '../../components/BookingWidget';
 import Spinner from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ListState';
 import { formatPrice, typeLabel } from '../../utils/format';
@@ -61,6 +62,7 @@ export default function PackageDetail() {
   };
 
   const isOwner = user && pkg.provider?._id === user._id;
+  const canBook = pkg.status === 'published' && (!user || user.role === 'traveller');
   const unit = pkg.priceUnit.replace('per ', '');
   const stats = [
     [pkg.capacity, 'Guests'],
@@ -133,17 +135,16 @@ export default function PackageDetail() {
         </div>
 
         <aside className="flex-[0_1_380px] min-[900px]:sticky min-[900px]:top-16 self-start w-full">
-          <div className="card p-7 shadow-[0_20px_50px_rgba(15,27,45,.08)]">
-            <p><span className="serif text-4xl">{formatPrice(pkg.price)}</span> <span className="text-mut">/ {unit}</span></p>
-            <p className="text-[13px] text-mut mt-3">Up to {pkg.capacity} guests{pkg.type !== 'stay' ? ` · ${pkg.durationDays} ${pkg.durationDays === 1 ? 'day' : 'days'}` : ''}</p>
-            {pkg.status !== 'published' && <p className="text-[13px] mt-3 text-wa">This package is {pkg.status} and not visible to the public.</p>}
-            {!isOwner && user?.role !== 'provider' && user?.role !== 'admin' && pkg.status === 'published' && (
-              <Link to={`/packages/${pkg._id}/book`} className="block mt-5">
-                <Button className="w-full min-h-[52px]">Request to book</Button>
-              </Link>
-            )}
-            {!user && <p className="text-[13px] text-mut mt-3">You need to log in as a traveller to book.</p>}
-          </div>
+          {canBook ? (
+            <BookingWidget pkg={pkg} />
+          ) : (
+            <div className="card p-7 shadow-[0_20px_50px_rgba(15,27,45,.08)]">
+              <p><span className="serif text-4xl">{formatPrice(pkg.price)}</span> <span className="text-mut">/ {unit}</span></p>
+              <p className="text-[13px] text-mut mt-3">Up to {pkg.capacity} guests{pkg.type !== 'stay' ? ` · ${pkg.durationDays} ${pkg.durationDays === 1 ? 'day' : 'days'}` : ''}</p>
+              {pkg.status !== 'published' && <p className="text-[13px] mt-3 text-wa">This package is {pkg.status} and not visible to the public.</p>}
+              {user && <p className="text-[13px] text-mut mt-3">{isOwner ? 'This is your package.' : 'Only travellers can book.'}</p>}
+            </div>
+          )}
         </aside>
       </div>
     </div>
