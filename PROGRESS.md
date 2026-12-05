@@ -36,3 +36,31 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 - You need to create `server/.env`. It needs `MONGO_URI`, `JWT_SECRET` and the three `SEED_*_PASSWORD` values before `npm run dev` and `npm run seed` work. `EMAIL_*` can wait.
 - Nothing has been committed yet.
 - `npm run dev`, `npm run seed` and a Postman 403 check have not been run, because they need your `.env` and database.
+
+## Part 2: Frontend foundation (done)
+
+### Built (all in `client/`)
+- Vite + React + Tailwind (v4, theme tokens in `src/index.css` copied from the prototype CSS). Dev proxy sends `/api` to port 5000.
+- `api/client.js`: one axios instance (`VITE_API_URL`, default `/api`, `withCredentials`). A 401 outside `/auth/*` clears the user, and the route guard sends them to `/login`. `api/auth.js` and `api/users.js` hold the calls.
+- `context/AuthContext.jsx`: calls `/auth/me` on load, with `login`, `register`, `logout`.
+- `components/ui/`: Button, Input, Badge, Modal, Spinner. `components/layout/`: Navbar (sticky, blurs on scroll), Footer, Sidebar, and the Public, Dashboard and Auth layouts. `components/Intro.jsx`: the Discover / Plan / Book / Travel intro, once per session.
+- `routes/`: `AppRoutes`, `ProtectedRoute`, `RoleRoute`. A wrong role is sent to its own dashboard.
+- Pages: Login, Register (Travel or Host), Forgot password, Reset password, Profile (details, saved travellers, change password), a placeholder dashboard for each role, and 404.
+- Motion done: intro screen, page fade between routes, button and chip transitions, sticky blurred navbar, `prefers-reduced-motion`.
+
+### Checks
+- `npm run build` passes.
+- Playwright run against the real server and a throwaway in-memory database: 16 of 16 checks pass. For all 3 roles: login lands on the right dashboard, refresh keeps the session, a wrong-role page redirects home, logout blocks the dashboard. Also: register as Host lands on /partner, and there is no horizontal overflow on login or register at 390px and 820px. Only console messages: the browser logs the expected 401 from `/auth/me` when logged out.
+
+### Decisions and notes
+- The prototype's auth photo is embedded as base64 and we only pull CSS and text from it, so the auth side panel uses a navy gradient for now. CONFIRM: give me the photo or approve a replacement (Part 7 brings Unsplash).
+- Login, Forgot password, Reset password and Profile are not in the prototype. They reuse the auth screen's and dashboard's components. CONFIRM the wording of their headings and of the "Welcome back" greeting.
+- Sidebar items for screens built in later parts show greyed out and are not clickable yet. Only Overview, Profile and Log out work.
+- Dashboards are a greeting only. Stats, trips and tables come in Parts 4 to 6.
+- The Navbar is built but only the 404 page shows it. Its links (Destinations, Stays & Experiences, Plan a Trip) go to pages that arrive in Parts 3 and 4.
+- Playwright is installed as a dev dependency. The demo-flow test is Part 8.
+- The pixelmatch comparison against the prototype was not run. The auth photo is missing, and the prototype's Login, Forgot and Profile screens do not exist.
+- No client unit tests were added. The backend suite from Part 1 is unchanged.
+
+### Pending
+- `server/.env` still has to be created by you for `npm run dev` and `npm run seed`.
