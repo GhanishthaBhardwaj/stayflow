@@ -22,3 +22,37 @@ export const shortBestTime = (text) => {
   });
   return out;
 };
+
+export const localDate = (iso) => {
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+export const formatRange = (startIso, endIso) => {
+  const start = localDate(startIso);
+  const end = localDate(endIso);
+  const day = (d) => d.getDate();
+  const month = (d) => MONTHS[d.getMonth()];
+  if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
+    return `${day(start)} – ${day(end)} ${month(end)} ${end.getFullYear()}`;
+  }
+  return `${day(start)} ${month(start)} – ${day(end)} ${month(end)} ${end.getFullYear()}`;
+};
+
+export const shortDate = (iso) => {
+  const d = localDate(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+
+export const longDate = (iso) => {
+  const d = localDate(iso);
+  return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()]}, ${d.getDate()} ${FULL[d.getMonth()]}`;
+};
+
+export const tripStatus = (trip) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (today < localDate(trip.startDate)) return { label: 'Planning', tone: 'muted' };
+  if (today > localDate(trip.endDate)) return { label: 'Past', tone: 'muted' };
+  return { label: 'In progress', tone: 'ok' };
+};

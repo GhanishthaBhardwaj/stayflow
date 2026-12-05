@@ -23,7 +23,7 @@ export const navItemsFor = (role) => {
   }
   return [
     { label: 'Overview', icon: LayoutGrid, to: '/traveller' },
-    { label: 'My trips', icon: ArrowRight },
+    { label: 'My trips', icon: ArrowRight, to: '/traveller/trips' },
     { label: 'Bookings', icon: CalendarDays },
     { label: 'Wishlist', icon: Heart },
     { label: 'Explore', icon: Search, to: '/packages' },

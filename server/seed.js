@@ -3,6 +3,8 @@ const connectDB = require('./src/config/db');
 const User = require('./src/models/User');
 const Destination = require('./src/models/Destination');
 const Package = require('./src/models/Package');
+const Trip = require('./src/models/Trip');
+const ItineraryItem = require('./src/models/ItineraryItem');
 
 const accounts = [
   { name: 'StayFlow Admin', email: 'admin@stayflow.com', role: 'admin', passwordKey: 'SEED_ADMIN_PASSWORD' },
@@ -144,6 +146,38 @@ const packages = [
   },
 ];
 
+const daysFromNow = (days) => {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + days));
+};
+
+const trips = [
+  {
+    title: 'Goa Beach Escape', destination: 'Goa', startOffset: 30, endOffset: 33, travellersCount: 2,
+    notes: 'Book the villa for all four nights.',
+    items: [
+      [1, '14:00', 'Check in at Ocean View Villa', 'Candolim', ''],
+      [1, '17:30', 'Sunset at Fort Aguada', 'Sinquerim', 'Carry water'],
+      [1, '20:00', 'Dinner at a Baga beach shack', 'Baga', ''],
+      [2, '09:30', 'Old Goa churches', 'Old Goa', 'Basilica of Bom Jesus first'],
+      [2, '13:00', 'Lunch at a spice farm', 'Ponda', ''],
+      [2, '18:00', 'Walk through Fontainhas', 'Panaji', ''],
+      [3, '08:00', 'Drive to Palolem', 'South Goa', ''],
+      [3, '11:00', 'Kayaking in the bay', 'Palolem', ''],
+      [4, '10:00', 'Late breakfast and check out', 'Candolim', ''],
+    ],
+  },
+  {
+    title: 'Manali in Winter', destination: 'Manali', startOffset: 75, endOffset: 79, travellersCount: 3,
+    notes: '',
+    items: [
+      [1, '15:00', 'Check in at Pine Forest Cabin', 'Old Manali', ''],
+      [2, '09:00', 'Solang valley and paragliding', 'Solang', ''],
+      [3, '10:00', 'Hadimba temple and Mall Road', 'Manali', ''],
+    ],
+  },
+];
+
 const seed = async () => {
   for (const account of accounts) {
     if (!process.env[account.passwordKey]) {
@@ -153,6 +187,8 @@ const seed = async () => {
 
   await connectDB();
 
+  await ItineraryItem.deleteMany({});
+  await Trip.deleteMany({});
   await Package.deleteMany({});
   await Destination.deleteMany({});
   await User.deleteMany({ email: { $in: accounts.map((a) => a.email) } });
@@ -178,6 +214,22 @@ const seed = async () => {
     });
   }
   console.log(`Created ${destinations.length} destinations and ${packages.length} packages`);
+
+  for (const { destination, startOffset, endOffset, items, ...fields } of trips) {
+    const trip = await Trip.create({
+      ...fields,
+      startDate: daysFromNow(startOffset),
+      endDate: daysFromNow(endOffset),
+      user: users['traveller@stayflow.com']._id,
+      destination: created[destination]._id,
+    });
+    const counts = {};
+    for (const [dayNumber, time, title, location, notes] of items) {
+      counts[dayNumber] = (counts[dayNumber] || 0) + 1;
+      await ItineraryItem.create({ trip: trip._id, dayNumber, order: counts[dayNumber], time, title, location, notes });
+    }
+  }
+  console.log(`Created ${trips.length} trips`);
 
   await mongoose.disconnect();
 };

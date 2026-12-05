@@ -18,6 +18,9 @@ import Destinations from '../pages/public/Destinations';
 import DestinationDetail from '../pages/public/DestinationDetail';
 import Packages from '../pages/public/Packages';
 import PackageDetail from '../pages/public/PackageDetail';
+import MyTrips from '../pages/traveller/MyTrips';
+import TripForm from '../pages/traveller/TripForm';
+import TripPlanner from '../pages/traveller/TripPlanner';
 import MyPackages from '../pages/partner/MyPackages';
 import PackageForm from '../pages/partner/PackageForm';
 import AdminDestinations from '../pages/admin/Destinations';
@@ -44,6 +47,10 @@ export default function AppRoutes() {
         <Route element={<DashboardLayout />}>
           <Route element={<RoleRoute roles={['traveller']} />}>
             <Route path="/traveller" element={<Dashboard />} />
+            <Route path="/traveller/trips" element={<MyTrips />} />
+            <Route path="/traveller/trips/new" element={<TripForm />} />
+            <Route path="/traveller/trips/:id" element={<TripPlanner />} />
+            <Route path="/traveller/trips/:id/edit" element={<TripForm />} />
           </Route>
           <Route element={<RoleRoute roles={['provider']} />}>
             <Route path="/partner" element={<Dashboard />} />

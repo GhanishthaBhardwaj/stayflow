@@ -107,3 +107,31 @@ Provider A gets 403 editing provider B's package. Proved by the Jest test "gives
 - Prototype's Show all photos button on the detail page is not built (needs a photo viewer, not in the blueprint).
 - Seed photos are the prototype photos. Part 7 swaps in Unsplash photos.
 - Home mosaic shows the first five destinations by name. Say if you want a fixed featured set.
+
+## Part 4: Trip planner (done)
+
+### Built
+- Server: Trip and ItineraryItem models (section 5, end date after start date, index on trip + dayNumber + order), `validators/trip.js`, `controllers/tripController.js`, `routes/tripRoutes.js`. All routes need a traveller login. Another traveller gets 403 "Not your trip".
+- `GET /trips/:id` returns one entry per day between the dates, with items sorted by order, and a cost estimate. Shortening a trip below a day that still has items returns 400. Adding an item to a day outside the trip returns 400. Deleting a trip deletes its items.
+- Move: `PATCH /trips/:id/items/:itemId/move` with `direction` up or down swaps `order` with the neighbour of the same day and saves both. At the first or last item it returns 400.
+- Client: My trips (cards from the prototype, plan a new trip, delete with confirm), trip form (create and edit), trip planner (banner, day tabs, timeline with up and down buttons, edit, remove with confirm, add form, cost card). The Sidebar item "My trips" and the navbar link "Plan a Trip" now work.
+- Seed adds two trips for the traveller (Goa Beach Escape with a 4 day itinerary, Manali in Winter).
+
+### Tests
+`npm test` in `server`: 5 suites, 108 tests, all passing. Trips cover success, 401, 403 (provider, admin, other traveller), 400, 404, and reorder persistence.
+
+### Checks
+- `npm run build` passes.
+- Browser run as the traveller: create trip (end before start is refused), 3 day tabs, add items to 3 days, move up and down, refresh keeps the order, edit item, remove with confirm, delete trip with confirm. No console errors. No horizontal overflow at 1440, 820 and 390 px on planner, My trips and the form.
+- Pixel comparison of the planner with the prototype at 1440 px, photos masked: 2.1 and 2.4 percent.
+
+### Done when
+Reorder survives a page refresh. Proved by the Jest test "swaps an item with its neighbour and the order survives a reload" and by the browser run (order after the moves and after `page.reload()` is identical and different from the start).
+
+### Decisions and notes
+- Trip status tag is worked out from the dates: Planning, In progress, Past.
+- The trip card shows the number of itinerary items. Bookings are not linked to trips in the blueprint.
+
+### Needs Ghanishtha
+- The blueprint gives ItineraryItem no cost or package field, so the cost estimate is worked out from the lowest priced published stay (per night x nights) and activity (per person x travellers) at the trip's destination. Tell me if you want a manual cost field on items instead.
+- The prototype's "Bookings in this trip" card is shown as "Stays and experiences" with a link to the destination's packages, because a booking has no trip link in the blueprint.
