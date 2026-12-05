@@ -1,0 +1,323 @@
+# StayFlow — Capstone Build Blueprint (MERN)
+
+StayFlow is a MERN travel planning and booking platform covering every requirement of capstone Project 7, kept as simple as the rubric allows, built in 9 parts (one Claude Code session per part).
+
+## 0. Rules for Claude Code (follow in every session)
+
+- Read CLAUDE.md and PROGRESS.md at the start of every session. Do only the part asked for.
+- Start each part in plan mode: show the plan (files, components reused, anything unclear) and WAIT for "yes" before coding.
+- Write simple, readable code that a student can explain. No code comments. No extra files, libraries or features beyond the current part.
+- A part is done only when: backend tests (Jest + Supertest) pass, `npm run build` passes for the client, there are no console errors, and the part's "Done when" check works.
+- Never commit secrets. Every key lives in `.env` and is listed by name in `.env.example`.
+- Keep everything deployment-ready from Part 1: config from env variables, secure cookies in production.
+- Every page matches `design/StayFlow_UI_Prototype_v5.html` exactly (see section 11).
+- If something is unclear or missing, STOP and ask. Do not guess or use placeholders silently.
+- After every part, update PROGRESS.md: what was built, test results, anything pending.
+
+## 1. Scope
+
+### Roles (enforced on the backend)
+
+| Role | What they do |
+|---|---|
+| Traveller | Browses destinations and packages, plans trips with a day-wise itinerary, books, pays (test mode), cancels, reviews, saves to wishlist |
+| Provider (Travel Partner / Host) | Adds and manages their own packages (stays, tours, activities), confirms or rejects bookings for them |
+| Admin | Manages users, destinations, all packages and bookings, moderates reviews, sees stats |
+
+### Modules covered
+Authentication and traveller profile, destination discovery, trip planning and itinerary, packages and services, booking/request flow, payment simulation, booking management, reviews + saved items + admin.
+
+### Not built
+Recommendation engine, pricing engine, revenue charts, date locking, in-app notification centre (toasts are enough), audit logs, image upload service (images are pasted as URLs), drag-and-drop (itinerary uses up/down buttons), live payments, chat.
+
+## 2. Architecture
+
+Every request follows one path: React → Axios → Express middleware → router → controller → service → Mongoose → MongoDB. Every error ends in one central `errorHandler`. `asyncHandler` passes errors to `errorHandler`, so no controller needs its own try/catch.
+
+| Layer | Technology | Hosted on |
+|---|---|---|
+| Frontend | React + Vite, React Router, Tailwind CSS, Axios | Served by the Express server on Render |
+| Backend | Node.js + Express, JWT, bcrypt, Zod | Render (one free web service) |
+| Database | MongoDB + Mongoose | MongoDB Atlas (free M0) |
+| Payments | Razorpay test mode (no real money) | Razorpay test keys |
+| External APIs | OpenWeatherMap (weather), Unsplash (seed photos), Leaflet + OpenStreetMap (maps, no key) | Called from the backend; keys in .env |
+| Email | Nodemailer, only for the password reset link | Gmail app password |
+| Tools | Git + GitHub, Postman, VS Code, Claude Code, Jest + Supertest, Playwright | n/a |
+
+## 3. Folder structure
+
+```
+stayflow/
+├── CLAUDE.md
+├── PROGRESS.md
+├── README.md
+├── design/                 # StayFlow_UI_Prototype_v5.html + .pdf (source of truth)
+├── server/
+│   ├── src/
+│   │   ├── config/         # env.js, db.js
+│   │   ├── models/         # User.js, Destination.js, Package.js, Trip.js, ItineraryItem.js, Booking.js, Review.js, Wishlist.js
+│   │   ├── validators/     # Zod schemas: auth.js, package.js, booking.js ...
+│   │   ├── middleware/     # auth.js (protect, authorize), validate.js, error.js
+│   │   ├── controllers/    # one per resource
+│   │   ├── services/       # only: bookingService.js, paymentService.js, weatherService.js, reviewService.js
+│   │   ├── routes/         # one per resource + index.js mounting under /api
+│   │   ├── utils/          # ApiError.js, asyncHandler.js, sendEmail.js
+│   │   └── app.js          # express app; server.js starts it
+│   ├── tests/              # Jest + Supertest
+│   ├── seed.js
+│   └── .env.example
+└── client/
+    ├── src/
+    │   ├── api/            # client.js (axios instance) + one file per resource
+    │   ├── context/        # AuthContext.jsx
+    │   ├── components/     # ui/ (Button, Input, Badge, Modal, Spinner) + shared (Navbar, Sidebar, PackageCard)
+    │   ├── pages/          # public/, auth/, traveller/, partner/, admin/
+    │   ├── routes/         # AppRoutes.jsx, ProtectedRoute.jsx, RoleRoute.jsx
+    │   └── main.jsx
+    ├── e2e/                # Playwright demo-flow test
+    └── .env.example
+```
+
+Routes decide who can call (middleware), controllers handle request and response, models hold data shape and validation, and a service exists only where logic is big or talks to an outside system. Simple CRUD stays in the controller.
+
+## 4. Authentication, authorization and middleware
+
+### Authentication flow
+1. Register: Zod validates input, email unique, password hashed with bcrypt (10 salt rounds), role is traveller or provider (admin only from the seed).
+2. Login: find user by email with `+password`, `bcrypt.compare`, block if `isActive` is false, sign a JWT `{ id, role }` that expires in 7 days.
+3. Token goes in an httpOnly cookie, `secure` in production, `sameSite: 'lax'` (client and API share one domain).
+4. `GET /api/auth/me` restores the session on refresh; AuthContext calls it on app load.
+5. Logout clears the cookie.
+6. Forgot password: random token with `crypto`, store only its SHA-256 hash and a 15-minute expiry, send the reset link with Nodemailer (in development, log the link to the console). Reset checks hash and expiry, then sets the new password.
+7. Change password (logged in): requires the current password.
+
+### Middleware order
+
+| Middleware | Source | What it does | Fails with |
+|---|---|---|---|
+| `helmet()` | helmet | Secure HTTP headers (CSP allows Razorpay, OpenStreetMap tiles, image hosts) | n/a |
+| `cors({ origin: CLIENT_URL, credentials: true })` | cors | Development only (Vite on another port) | browser blocks |
+| `express.json({ limit: '1mb' })` | Express | Parses JSON body | 413 |
+| `cookieParser()` | cookie-parser | Fills `req.cookies` | n/a |
+| `morgan('dev')` | morgan | Logs requests | n/a |
+| `authLimiter` | express-rate-limit | 10 login/register tries per 15 min per IP | 429 |
+| `protect` | ours | Reads cookie, `jwt.verify`, loads user, sets `req.user` | 401 |
+| `authorize(...roles)` | ours | Checks `req.user.role` | 403 |
+| `validate(schema)` | ours + Zod | Validates body, params, query | 400 with field errors |
+| `notFound` | ours | Unknown route | 404 |
+| `errorHandler` | ours | Any error → `{ success: false, message }`; handles invalid ObjectId, duplicate key 11000, ValidationError, JWT errors | right status |
+
+Ownership is checked inside the service/controller: `if (!pkg.provider.equals(req.user._id) && req.user.role !== 'admin') throw new ApiError(403, 'Not your package')`.
+
+Example route:
+```js
+router.patch('/:id/status', protect, authorize('provider', 'admin'), validate(updateStatusSchema), bookingController.updateStatus);
+```
+
+### Three authorization layers
+- Role: a traveller can never call `POST /api/packages`.
+- Ownership: a provider only edits own packages and acts on bookings for own packages; a traveller only sees own trips and bookings.
+- Business rule: a booking can be cancelled only while pending or confirmed and before the start date; only a traveller with a completed booking can review it.
+
+### Response format
+```json
+{ "success": true, "message": "Booking created", "data": {} }
+{ "success": false, "message": "Selected dates are not available", "errors": [] }
+```
+Status codes: 200, 201, 400, 401, 403, 404, 409 (duplicate), 429, 500.
+
+## 5. Database models
+
+Eight collections, linked by ObjectId, `timestamps: true` on every schema.
+
+| Model | Key fields | References | Indexes / rules |
+|---|---|---|---|
+| User | name, email, password (select: false), role (traveller/provider/admin), phone, avatarUrl, preferences { budget, interests[] }, savedTravellers [{ name, age, relation }], isActive, resetPasswordToken, resetPasswordExpire | none | email unique; pre-save hook hashes password; method comparePassword |
+| Destination | name, slug, country, state, description, category (beach/mountain/heritage/city/adventure), bestTimeToVisit, imageUrls[], isActive | createdBy → User | slug unique; text index on name + description |
+| Package | title, type (stay/tour/activity), description, price, priceUnit (per night/per person), inclusions[], capacity, durationDays, imageUrls[], status (draft/published/paused), avgRating, reviewCount | provider → User, destination → Destination | index on destination, provider, price |
+| Trip | title, startDate, endDate, travellersCount, notes | user → User, destination → Destination | endDate after startDate |
+| ItineraryItem | dayNumber, order, title, time, location, notes | trip → Trip | index on trip + dayNumber + order |
+| Booking | bookingRef, startDate, endDate, guests, unitPrice, totalAmount, status, paymentStatus (unpaid/paid/failed/refunded), razorpayOrderId, razorpayPaymentId, cancelReason, statusHistory [{ status, by, at }] | traveller → User, package → Package, provider → User | bookingRef unique; price copied at booking time |
+| Review | rating (1–5), comment, isHidden | user, package, booking | unique on booking |
+| Wishlist | itemType (package/destination), item | user, item → Package or Destination (refPath) | unique on user + itemType + item |
+
+Package.avgRating and reviewCount are recalculated by the review service after every review is added, hidden or deleted.
+
+## 6. API endpoints (under /api)
+
+List endpoints accept `?page=&limit=&search=&sort=` plus filters.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | /health | public | Health check for uptime pings |
+| POST | /auth/register | public (rate limited) | Create traveller or provider |
+| POST | /auth/login | public (rate limited) | Set JWT cookie |
+| POST | /auth/logout | logged in | Clear cookie |
+| GET | /auth/me | logged in | Current user |
+| POST | /auth/forgot-password | public | Email reset link |
+| POST | /auth/reset-password/:token | public | Set new password |
+| PATCH | /users/me | logged in | Update profile, preferences, saved travellers |
+| PATCH | /users/me/password | logged in | Change password |
+| GET | /destinations | public | List, search, filter by category |
+| GET | /destinations/:slug | public | Details + packages there |
+| GET | /destinations/:slug/weather | public | Live weather |
+| POST/PUT/DELETE | /destinations(/:id) | admin | Manage destinations |
+| GET | /packages | public | List, filter by destination, type, price range |
+| GET | /packages/mine | provider | Own packages |
+| GET | /packages/:id | public | Details + reviews |
+| POST | /packages | provider | Create |
+| PUT/DELETE | /packages/:id | provider owner, admin | Edit / delete (blocked if future bookings exist) |
+| PATCH | /packages/:id/status | provider owner, admin | Publish / pause |
+| GET/POST | /trips | traveller | Own trips / create trip |
+| GET/PUT/DELETE | /trips/:id | traveller owner | One trip with itinerary |
+| POST | /trips/:id/items | traveller owner | Add itinerary item |
+| PUT/DELETE | /trips/:id/items/:itemId | traveller owner | Edit / remove item |
+| PATCH | /trips/:id/items/:itemId/move | traveller owner | Move item up or down |
+| POST | /bookings | traveller | Request booking (availability checked) |
+| GET | /bookings/mine | traveller | Own bookings |
+| GET | /bookings/provider | provider | Bookings for own packages |
+| GET | /bookings/:id | owner traveller, owner provider, admin | Booking detail |
+| POST | /payments/order | traveller owner | Create Razorpay test order |
+| POST | /payments/verify | traveller owner | Verify payment signature |
+| PATCH | /bookings/:id/status | provider owner, admin | Confirm, reject, complete |
+| PATCH | /bookings/:id/cancel | traveller owner | Cancel if eligible |
+| POST | /reviews | traveller with completed booking | Add review |
+| DELETE | /reviews/:id | review owner, admin | Remove review |
+| GET/POST/DELETE | /wishlist(/:id) | traveller | Saved packages and destinations |
+| GET | /admin/stats | admin | Counts: users, packages, bookings by status |
+| GET | /admin/users | admin | List, search users |
+| PATCH | /admin/users/:id/status | admin | Activate / deactivate |
+| GET | /admin/bookings | admin | All bookings |
+| PATCH | /admin/reviews/:id/hide | admin | Hide a review |
+
+## 7. Business rules and booking states
+
+All rules live on the backend, so they hold when the API is called directly from Postman.
+
+### Booking rules
+- Start date cannot be in the past; end date must be after start date (stays) or equal it (one-day activities).
+- Guests at least 1 and at most package capacity.
+- Availability: sum guests of pending and confirmed bookings overlapping the dates; if adding this booking passes capacity, return 409 "Selected dates are not available".
+- Same traveller cannot have two active bookings for the same package and dates (409).
+- Only published packages can be booked; a provider cannot book their own package.
+- unitPrice and totalAmount are copied into the booking.
+- Every status change is pushed to statusHistory.
+
+### Payment (Razorpay test mode)
+- Test keys only (`rzp_test_...`).
+- Flow: `POST /payments/order` creates an order for totalAmount → frontend opens Razorpay Checkout → traveller pays with a test card or `success@razorpay` UPI → `POST /payments/verify` checks the HMAC-SHA256 signature → `paymentStatus: paid`.
+- Failed or closed checkout sets `paymentStatus: failed`; traveller can retry.
+- Card details never touch our server; only Razorpay order and payment ids are stored.
+- Cancelling a paid booking sets `paymentStatus: refunded` (simulated).
+
+### Other rules
+- A package with future pending or confirmed bookings cannot be deleted; pause it instead.
+- Reviews only after the booking is completed, one per booking, rating 1–5.
+- Wishlist: no duplicates (unique index + friendly 409).
+- Deactivated users cannot log in; their packages are hidden from public lists.
+- Every destructive action in the UI opens a confirm dialog first.
+
+### Booking states
+
+| From | To | Who | Condition |
+|---|---|---|---|
+| (new) | pending | traveller | Availability passes |
+| pending | confirmed | provider owner or admin | Payment is paid |
+| pending | rejected | provider owner or admin | Reason required |
+| pending or confirmed | cancelled | traveller owner | Before start date |
+| confirmed | completed | provider owner or admin | After end date |
+
+Any other transition returns 400 "Invalid status change". rejected, cancelled and completed are final.
+
+## 8. Frontend
+
+React (Vite) + React Router + Tailwind, one axios instance, an api layer and AuthContext; pages never call axios directly.
+
+Data path: Page → hook (useFetch / form submit) → `api/packages.js` → `api/client.js` (baseURL from `VITE_API_URL`, default `/api`; `withCredentials: true`) → backend. A 401 is caught by the axios interceptor, which clears the user and redirects to /login.
+
+Libraries (only these): react-router-dom, axios, react-hook-form, react-hot-toast, lucide-react, date-fns, react-leaflet, Razorpay Checkout script.
+
+### Design tokens (from the approved prototype)
+
+| Token | Value |
+|---|---|
+| Midnight navy | `#0F1B2D`: headings, body text, footer, trip-planner band, admin sidebar, intro screen, secondary dark buttons |
+| Saffron | `#E8A33D` (hover `#D48F2A`): only the main action on each screen, always with navy text; light saffron `#F4C26B` for small accents on navy |
+| Background | page `#F6F5F1`; cards/forms `#FFFFFF`; soft panel `#EFEDE6`; borders `#E4E1D8` |
+| Secondary | soft navy `#2C3E5C` (avatars, hover); muted text `#5B6170` |
+| Selected chips/tabs | `#F4D9A6` with navy text |
+| Status badges | confirmed/paid `#2F6B3F` on `#E6EFE6`; pending `#8A5A12` on `#F6ECD9`; rejected/cancelled `#9B2C2C` on `#F6E1DE`; completed on `#EFEDE6` |
+| Fonts | headings Inter Tight 600, letter-spacing -0.035em; body Inter 400/500/600 |
+| Heading sizes | hero 46–84px, section titles 40–42px, card titles 19–22px |
+| Cards | photo, place and type, name, price only; rating as small white label on photo; save heart top right |
+| Radius | photos 12px, cards 14px, buttons 10px, chips 8px, search bar 16px |
+| Layout | max width 1240px; sections ~96px apart; dashboards use a 248px sidebar hidden on mobile |
+
+Route guards: ProtectedRoute (logged in) wraps RoleRoute `roles={['provider']}`. Hiding a button is UX only; the backend still blocks.
+
+Every list page has: loading skeleton, empty state, error state, pagination, toasts.
+
+### Pages
+
+| Area | Pages |
+|---|---|
+| Public | Home (search bar, featured destinations and packages), Destinations list, Destination detail, Packages list with filters, Package detail with reviews, 404 |
+| Auth | Register (choose Traveller or Provider), Login, Forgot password, Reset password |
+| Traveller | Dashboard, My trips, Trip planner (day-wise, up/down reorder), Booking checkout, Payment, Booking confirmation, My bookings, Booking detail, Wishlist, Write review |
+| Provider | Dashboard (counts, pending requests), My packages, Create / edit package, Booking requests |
+| Admin | Dashboard (stats), Users, Destinations CRUD, All packages, All bookings, Reviews |
+| Shared | Profile and settings (details, change password, saved travellers) |
+
+## 9. Build plan
+
+One fresh Claude Code session per part. Never start a part until the previous one passes its checks. Commit after every part.
+
+| Part | Build | Done when |
+|---|---|---|
+| 1 | Backend foundation + auth: server setup, error handling, User model, all auth routes, protect, authorize, validate, rate limiter, /api/health, admin seed, Jest + Supertest tests for auth | Auth tests pass; wrong role gets 403 in Postman |
+| 2 | Frontend foundation: Vite + Tailwind, theme and ui/ components from the prototype, axios instance, AuthContext, route guards, layouts, login/register, profile pages | Register, login, refresh, logout work for all 3 roles |
+| 3 | Destinations + packages: destination admin CRUD, package provider CRUD with ownership check, public search with filters and pagination, detail pages | Provider A gets 403 editing provider B's package |
+| 4 | Trip planner: Trip + ItineraryItem, planner page with day tabs, add/edit/delete, up/down reorder, cost estimate | Order survives a refresh |
+| 5 | Booking + Razorpay test payment: booking model and service with availability check, Razorpay order and signature verification, provider confirm/reject/complete, traveller cancel, status rules, bookingRef | Test payment marks booking paid; overbooking gets 409 |
+| 6 | Reviews, wishlist, dashboards, admin: reviews with completed-booking rule, wishlist, traveller and provider dashboards, admin stats, user activate/deactivate, review hide | Deactivated user cannot log in |
+| 7 | Real APIs: OpenWeatherMap through the backend, Leaflet map on destination and package pages, seed script with Unsplash photos | Weather and map show; seeded photos load |
+| 8 | Polish + full test: responsive pass, loading/empty/error states, confirm dialogs, Playwright full demo-flow test, README, Postman collection | Playwright demo test passes |
+| 9 | Deploy: single Render web service (Express serves `client/dist`, SPA fallback to index.html for non-/api routes), MongoDB Atlas, UptimeRobot pinging /api/health every 5 min; guide step by step | Live link opens instantly on a phone |
+
+After each part: "Explain this part like a viva: the request flow, each middleware, and why the code is structured this way."
+
+### Deployment (Part 9)
+
+| Piece | Service | Settings |
+|---|---|---|
+| Database | MongoDB Atlas M0 | Cluster, database user, network access 0.0.0.0/0, copy connection string |
+| App (server + client) | Render web service (free) | Root: repo root; build: `npm install --prefix client && npm run build --prefix client && npm install --prefix server`; start: `npm start --prefix server`; env: MONGO_URI, JWT_SECRET, NODE_ENV=production, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, OPENWEATHER_API_KEY, UNSPLASH_ACCESS_KEY, email settings; client build env: VITE_RAZORPAY_KEY_ID |
+| Keep-alive | UptimeRobot (free) | HTTP(s) monitor on `https://<app>.onrender.com/api/health`, every 5 minutes |
+
+Only one Render service, so the 750 free hours per month cover running all month.
+
+## 10. Submission checklist
+
+| Rubric line | Marks | Parts | Evaluator must see |
+|---|---|---|---|
+| Authentication, roles, dashboards | 1.5 | 1, 2, 6 | 3 roles, separate dashboards, 403 when a role calls another role's API |
+| Destination and package discovery | 2 | 3 | Search, category and price filters, best time to visit, images, detail pages |
+| Trip planner, itinerary, booking | 3 | 4, 5 | Day-wise plan with edit and reorder, bookingRef, Razorpay test payment, status |
+| Booking management, DB/API, validation | 2 | 5, 6 | Confirm/reject/cancel rules, 400/409 shown as clear messages, data survives refresh |
+| Responsive UI, usability, demo | 1.5 | 0, 8 | Works on phone, loading/empty states, toasts, smooth demo |
+
+Submission: GitHub repo with commits per part; README (overview, features, stack, setup, env names, demo logins for all 3 roles); live link; models and API list; Postman collection; seed data (6+ destinations, 12+ packages, bookings in each status); short demo video.
+
+## 11. Design fidelity rules (always follow)
+
+1. `design/StayFlow_UI_Prototype_v5.html` and `.pdf` are the source of truth. Match fonts, sizes, line heights, spacing, colours, radius, shadows, text and section order exactly.
+2. Never redesign, "improve", simplify or remove anything. If something should change, ask first and explain why. Only allowed cleanups: consistent spacing, alignment, hover/focus states, proper mobile layout.
+3. The prototype switches screens with a script, so render each screen in Playwright (`go('<screen id>')`) and use the rendered markup and CSS as reference.
+4. Use the prototype's CSS values as Tailwind theme tokens. Do not invent a new style.
+5. Mobile-first: 360–430px first, then tablet (768–1099px), then desktop (≥1100px) as in the prototype.
+6. Before saying "done" on a page, compare screenshots with the prototype at 1440px using pixelmatch, photo areas masked. Report % difference per section; fix anything above 3%. At 390px and 820px check no horizontal overflow.
+7. Every page reuses the same components and tokens. A page the prototype does not show reuses the closest screen's components and style.
+8. Motion, exactly as the prototype: intro screen on first visit per session (Discover, Plan, Book, Travel slide up on navy with a thin saffron loading line, ~2.4s), hero words rising one by one, slow hero photo zoom, sections and cards fading up on scroll with small stagger, card lift and photo zoom on hover, sticky navbar blurring on scroll, dashboard numbers counting up, page fade between routes, 0.2s button and chip transitions; respect prefers-reduced-motion.
+9. Fixed UI text comes from the prototype. Listings, prices, bookings and users come from the database and seed. Never invent content; mark anything unverified with `// CONFIRM`.
+10. If anything is unclear or missing (text, image, logo, a screen), STOP and ask.
+11. Keep PROGRESS.md updated after every part.

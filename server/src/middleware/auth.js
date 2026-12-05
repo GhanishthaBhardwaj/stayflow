@@ -1,0 +1,26 @@
+const jwt = require('jsonwebtoken');
+const env = require('../config/env');
+const User = require('../models/User');
+const ApiError = require('../utils/ApiError');
+const asyncHandler = require('../utils/asyncHandler');
+
+const protect = asyncHandler(async (req, res, next) => {
+  const token = req.cookies && req.cookies.token;
+  if (!token) throw new ApiError(401, 'Please log in');
+
+  const decoded = jwt.verify(token, env.jwtSecret);
+  const user = await User.findById(decoded.id);
+  if (!user || !user.isActive) throw new ApiError(401, 'Please log in');
+
+  req.user = user;
+  next();
+});
+
+const authorize = (...roles) => (req, res, next) => {
+  if (!roles.includes(req.user.role)) {
+    return next(new ApiError(403, 'You do not have permission to do this'));
+  }
+  next();
+};
+
+module.exports = { protect, authorize };
