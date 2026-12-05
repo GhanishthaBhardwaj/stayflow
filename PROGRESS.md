@@ -135,3 +135,32 @@ Reorder survives a page refresh. Proved by the Jest test "swaps an item with its
 ### Needs Ghanishtha
 - The blueprint gives ItineraryItem no cost or package field, so the cost estimate is worked out from the lowest priced published stay (per night x nights) and activity (per person x travellers) at the trip's destination. Tell me if you want a manual cost field on items instead.
 - The prototype's "Bookings in this trip" card is shown as "Stays and experiences" with a link to the destination's packages, because a booking has no trip link in the blueprint.
+
+## Part 5: Booking + Razorpay test payment (done)
+
+### Built
+- Server: Booking model (bookingRef, price copied at booking time, statusHistory), `services/bookingService.js` (create, change status, cancel), `services/paymentService.js` (Razorpay order, HMAC-SHA256 signature check), controllers and routes for `/bookings` and `/payments`, Zod validators.
+- Rules: start date not in the past, guests within capacity, availability by summing guests of pending and confirmed bookings that overlap (409 "Selected dates are not available"), same traveller cannot hold two active bookings for the same package and dates (409), only published packages, a provider cannot book their own package.
+- Status table: pending to confirmed (needs paid), pending to rejected (reason required), pending or confirmed to cancelled (before start date), confirmed to completed (after end date). Anything else returns 400 "Invalid status change". Cancelling or rejecting a paid booking sets paymentStatus to refunded (simulated).
+- Payment: `POST /payments/order` creates an order for totalAmount, `POST /payments/verify` checks the signature and marks the booking paid. A closed or failed checkout sets failed and the traveller can retry. Missing keys return 503 "Payments are not set up yet". Razorpay being unreachable returns 502.
+- Client: booking widget on the package page, checkout (details), payment page with Razorpay Checkout, confirmation page, My bookings (filters, pay now, cancel with confirm), booking detail with status history, provider Booking requests (confirm, reject with reason, mark completed).
+- Seed adds two more travellers and 11 bookings covering every status.
+
+### Tests
+`npm test` in `server`: 7 suites, 149 tests, all passing. Bookings and payments cover success, 401, 403 (role and owner), 400, 404, 409, every status move, and signature checks with a wrong signature.
+
+### Checks
+- `npm run build` passes.
+- All new pages at 1440, 820 and 390 px: one H1, unique titles, no horizontal overflow, no console errors.
+- Pixel comparison with the prototype at 1440 px, photos masked: checkout 2.1 percent in the top section and 14.4 percent in the lower part, confirm 1.7 and 8.2 percent. The lower difference is the missing cleaning and service fee rows and the guest form that the data model does not have (see below).
+- Browser run with a fake Razorpay (local order server and a stubbed checkout script): traveller books, pays, lands on the confirmation page, booking shows as paid, cancels with the confirm dialog, provider confirms a paid booking, reject stays disabled until a reason is typed. No console errors.
+
+### Done when
+A test payment marks the booking paid and overbooking returns 409. Proved by the Jest tests "marks the booking paid with a valid signature" and "returns 409 when the dates are full", and by the browser run above.
+
+### Needs Ghanishtha
+- Razorpay test keys are missing. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to `server/.env` and VITE_RAZORPAY_KEY_ID to `client/.env`. Until then paying shows "Payments are not set up yet". Tests use mocked keys.
+- Special requests and extra guest details are not stored, the Booking model in the blueprint has no field for them. Name and phone are shown from the profile.
+- The prototype's cleaning fee and service fee rows are not built, the blueprint copies only unitPrice and totalAmount.
+- "Add to my trip plan" and the "Available for your dates" indicator are not built, there is no endpoint for them in the blueprint.
+- Rejecting a paid booking also marks it refunded.

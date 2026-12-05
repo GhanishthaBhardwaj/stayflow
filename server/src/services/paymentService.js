@@ -20,9 +20,9 @@ const createOrder = async (booking) => {
       currency: 'INR',
       receipt: booking.bookingRef,
     }),
-  });
+  }).catch(() => null);
 
-  if (!response.ok) throw new ApiError(502, 'Could not create the payment order. Please try again');
+  if (!response || !response.ok) throw new ApiError(502, 'Could not create the payment order. Please try again');
   const order = await response.json();
   return { orderId: order.id, amount: order.amount, currency: order.currency, keyId: env.razorpay.keyId };
 };
