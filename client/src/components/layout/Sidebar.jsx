@@ -1,12 +1,14 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { navItemsFor } from './navItems';
+import { homePathFor } from '../../routes/paths';
 
 export default function Sidebar({ onNavigate }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const dark = user.role === 'admin';
   const roleLabel = { provider: 'Partner', admin: 'Admin' }[user.role];
 
@@ -23,9 +25,9 @@ export default function Sidebar({ onNavigate }) {
   return (
     <nav className="flex flex-col gap-1 flex-1">
       {roleLabel && <p className={`eyebrow px-3 pb-3 ${dark ? 'text-sunl' : ''}`}>{roleLabel}</p>}
-      {navItemsFor(user.role).map(({ label, icon: Icon, to }) =>
+      {navItemsFor(user.role).map(({ label, icon: Icon, to, exclude }) =>
         to ? (
-          <NavLink key={label} to={to} end onClick={onNavigate} className={({ isActive }) => `${base} ${isActive ? active : idle}`}>
+          <NavLink key={label} to={to} end={to === homePathFor(user.role) || to === '/profile'} onClick={onNavigate} className={({ isActive }) => `${base} ${isActive && !(exclude && pathname.startsWith(exclude)) ? active : idle}`}>
             <Icon size={18} strokeWidth={1.7} />{label}
           </NavLink>
         ) : (

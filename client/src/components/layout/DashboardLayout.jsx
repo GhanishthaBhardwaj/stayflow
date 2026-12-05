@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Sidebar from './Sidebar';
+import useReveal from '../../hooks/useReveal';
 
 export default function DashboardLayout() {
   const { user } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const mainRef = useRef(null);
+  useReveal(mainRef, location.pathname);
   const dark = user.role === 'admin';
 
   const sideColors = dark ? 'bg-ink border-0' : 'bg-pa border-r border-line';
@@ -30,7 +33,7 @@ export default function DashboardLayout() {
             <Sidebar onNavigate={() => setOpen(false)} />
           </div>
         )}
-        <main key={location.pathname} className="page px-5 py-6 min-[901px]:px-11 min-[901px]:py-9">
+        <main key={location.pathname} ref={mainRef} className="page px-5 py-6 min-[901px]:px-11 min-[901px]:py-9">
           <Outlet />
         </main>
       </div>

@@ -32,6 +32,8 @@ const listPackagesSchema = z.object({
       destination: z.string().optional(),
       minPrice: z.coerce.number().min(0).optional(),
       maxPrice: z.coerce.number().min(0).optional(),
+      guests: z.coerce.number().int().min(1).optional(),
+      minRating: z.coerce.number().min(0).max(5).optional(),
       status: z.enum([...statuses, 'all']).optional(),
     })
     .passthrough(),

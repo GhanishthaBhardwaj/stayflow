@@ -40,7 +40,7 @@ const priceUnitFor = (type) => (type === 'stay' ? 'per night' : 'per person');
 
 const list = asyncHandler(async (req, res) => {
   const paging = getPaging(req.query);
-  const { search, sort, type, destination, minPrice, maxPrice, status } = req.query;
+  const { search, sort, type, destination, minPrice, maxPrice, status, guests, minRating } = req.query;
   const isAdmin = req.user && req.user.role === 'admin';
 
   const filter = isAdmin && status ? (status === 'all' ? {} : { status }) : await publicFilter();
@@ -59,9 +59,12 @@ const list = asyncHandler(async (req, res) => {
     if (minPrice) filter.price.$gte = Number(minPrice);
     if (maxPrice) filter.price.$lte = Number(maxPrice);
   }
+  if (guests) filter.capacity = { $gte: Number(guests) };
+  if (minRating) filter.avgRating = { $gte: Number(minRating) };
   if (search) {
     const regex = new RegExp(escapeRegex(search), 'i');
-    filter.$or = [{ title: regex }, { description: regex }];
+    const matched = await Destination.find({ $or: [{ name: regex }, { state: regex }] }).distinct('_id');
+    filter.$or = [{ title: regex }, { description: regex }, { destination: { $in: matched } }];
   }
 
   const total = await Package.countDocuments(filter);

@@ -13,13 +13,16 @@ import ResetPassword from '../pages/auth/ResetPassword';
 import Dashboard from '../pages/shared/Dashboard';
 import Profile from '../pages/shared/Profile';
 import NotFound from '../pages/public/NotFound';
+import Home from '../pages/public/Home';
+import Destinations from '../pages/public/Destinations';
+import DestinationDetail from '../pages/public/DestinationDetail';
+import Packages from '../pages/public/Packages';
+import PackageDetail from '../pages/public/PackageDetail';
+import MyPackages from '../pages/partner/MyPackages';
+import PackageForm from '../pages/partner/PackageForm';
+import AdminDestinations from '../pages/admin/Destinations';
+import DestinationForm from '../pages/admin/DestinationForm';
 import Spinner from '../components/ui/Spinner';
-
-function Landing() {
-  const { user, loading } = useAuth();
-  if (loading) return <Spinner />;
-  return <Navigate to={user ? homePathFor(user.role) : '/login'} replace />;
-}
 
 function GuestOnly({ children }) {
   const { user, loading } = useAuth();
@@ -30,8 +33,6 @@ function GuestOnly({ children }) {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
-
       <Route element={<GuestOnly><AuthLayout /></GuestOnly>}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -46,15 +47,26 @@ export default function AppRoutes() {
           </Route>
           <Route element={<RoleRoute roles={['provider']} />}>
             <Route path="/partner" element={<Dashboard />} />
+            <Route path="/partner/packages" element={<MyPackages />} />
+            <Route path="/partner/packages/new" element={<PackageForm />} />
+            <Route path="/partner/packages/:id/edit" element={<PackageForm />} />
           </Route>
           <Route element={<RoleRoute roles={['admin']} />}>
             <Route path="/admin" element={<Dashboard />} />
+            <Route path="/admin/destinations" element={<AdminDestinations />} />
+            <Route path="/admin/destinations/new" element={<DestinationForm />} />
+            <Route path="/admin/destinations/:slug/edit" element={<DestinationForm />} />
           </Route>
           <Route path="/profile" element={<Profile />} />
         </Route>
       </Route>
 
       <Route element={<PublicLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/destinations" element={<Destinations />} />
+        <Route path="/destinations/:slug" element={<DestinationDetail />} />
+        <Route path="/packages" element={<Packages />} />
+        <Route path="/packages/:id" element={<PackageDetail />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
