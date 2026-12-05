@@ -19,8 +19,8 @@
   --color-wab: #F6ECD9;
   --color-no: #9B2C2C;
   --color-nob: #F6E1DE;
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-serif: 'Inter Tight', Inter, system-ui, sans-serif;
+  --font-sans: 'General Sans', system-ui, sans-serif;
+  --font-serif: 'General Sans', system-ui, sans-serif;
   --radius-photo: 12px;
   --radius-card: 14px;
   --radius-btn: 10px;
@@ -29,12 +29,12 @@
 }
 
 html { scroll-behavior: auto; }
-body { margin: 0; font: 15px/1.55 Inter, system-ui, sans-serif; color: #0F1B2D; background: #F6F5F1; }
+body { margin: 0; font: 15px/1.55 'General Sans', system-ui, sans-serif; color: #0F1B2D; background: #F6F5F1; }
 h1, h2, h3, p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 
-.serif { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.035em; }
+.serif { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.02em; }
 .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
 .eyebrow { font-size: 14px; font-weight: 500; color: #5B6170; }
 .link { font-size: 14px; font-weight: 600; border-bottom: 1px solid currentColor; padding-bottom: 3px; }

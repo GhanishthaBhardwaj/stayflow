@@ -53,8 +53,8 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 - Playwright run against the real server and a throwaway in-memory database: 16 of 16 checks pass. For all 3 roles: login lands on the right dashboard, refresh keeps the session, a wrong-role page redirects home, logout blocks the dashboard. Also: register as Host lands on /partner, and there is no horizontal overflow on login or register at 390px and 820px. Only console messages: the browser logs the expected 401 from `/auth/me` when logged out.
 
 ### Decisions and notes
-- The prototype's auth photo is embedded as base64 and we only pull CSS and text from it, so the auth side panel uses a navy gradient for now. CONFIRM: give me the photo or approve a replacement (Part 7 brings Unsplash).
-- Login, Forgot password, Reset password and Profile are not in the prototype. They reuse the auth screen's and dashboard's components. CONFIRM the wording of their headings and of the "Welcome back" greeting.
+- The auth side photo is `client/public/images/auth.jpg`, copied from Downloads (`sf_photo-1602216056096-3b40cc0c9944.jpg`, matched to the prototype's auth screen). The confirmation screen's photo is `sf_photo-1605015239078-95f963a8b35c.jpg`, for Part 5.
+- Login, Forgot password, Reset password and Profile are not in the prototype. They reuse the auth screen's and dashboard's components. Their headings were approved.
 - Sidebar items for screens built in later parts show greyed out and are not clickable yet. Only Overview, Profile and Log out work.
 - Dashboards are a greeting only. Stats, trips and tables come in Parts 4 to 6.
 - The Navbar is built but only the 404 page shows it. Its links (Destinations, Stays & Experiences, Plan a Trip) go to pages that arrive in Parts 3 and 4.
@@ -64,3 +64,7 @@ The prototype files are `design/StayFlow_UI_Prototype_v5.html` and `design/StayF
 
 ### Pending
 - `server/.env` still has to be created by you for `npm run dev` and `npm run seed`.
+
+### Changes after review
+- Font is now General Sans from Fontshare for the whole site (approved change from the prototype). CSP allows api.fontshare.com and cdn.fontshare.com. Heading letter-spacing is -0.02em.
+- CLAUDE.md has the new font line and the rule against AI-sounding text.

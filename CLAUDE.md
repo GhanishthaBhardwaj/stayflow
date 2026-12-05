@@ -16,6 +16,7 @@ StayFlow is a MERN travel planning and booking platform covering every requireme
 - Commits: author is only Ghanishtha Bhardwaj. Never add Co-Authored-By, "Generated with", or any Claude/AI/assistant mention in commits, code, README or PROGRESS.md.
 - Commit messages: short, lowercase, plain, like a student writes them. Examples: "add user model", "login and register routes", "fix cookie on logout", "booking status rules". No emojis, no "feat:" prefixes, no long descriptions.
 - Commit often: small commits after each working piece, not one big commit per part.
+- Text must not look AI-generated: no generic marketing lines ("discover your next adventure"), no emojis, no lorem ipsum, no fake names like John Doe. Keep text short, specific and real: Indian places, real-sounding names.
 - Work fast: use sensible defaults, only ask me when you truly cannot continue (missing key, missing design info).
 
 ## 1. Scope
@@ -251,7 +252,7 @@ Libraries (only these): react-router-dom, axios, react-hook-form, react-hot-toas
 | Secondary | soft navy `#2C3E5C` (avatars, hover); muted text `#5B6170` |
 | Selected chips/tabs | `#F4D9A6` with navy text |
 | Status badges | confirmed/paid `#2F6B3F` on `#E6EFE6`; pending `#8A5A12` on `#F6ECD9`; rejected/cancelled `#9B2C2C` on `#F6E1DE`; completed on `#EFEDE6` |
-| Fonts | headings Inter Tight 600, letter-spacing -0.035em; body Inter 400/500/600 |
+| Fonts | General Sans from Fontshare (`https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap`) for the whole site, never Inter. Headings 600 with letter-spacing -0.02em; body 400/500. Approved change from the prototype. |
 | Heading sizes | hero 46–84px, section titles 40–42px, card titles 19–22px |
 | Cards | photo, place and type, name, price only; rating as small white label on photo; save heart top right |
 | Radius | photos 12px, cards 14px, buttons 10px, chips 8px, search bar 16px |
