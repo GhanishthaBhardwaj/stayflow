@@ -15,7 +15,7 @@ StayFlow is a travel planning and booking website built with the MERN stack for 
 **Traveller**
 - Register, verify the email with a 6 digit code, log in, reset a forgotten password, edit profile and saved travellers
 - Search destinations and packages, filter by category, type, price, guests, amenities, rating, instant booking, free cancellation and available dates
-- Destination page with best time to visit, live weather and a map
+- Destination page with best time to visit, live weather
 - Package page with photos, reviews, an availability calendar and a price breakdown (nights, cleaning fee, service fee, GST, coupon)
 - Trip planner with day tabs, add, edit and remove activities, move them up or down, cost estimate
 - Booking with special requests, coupon codes, test payment, booking reference, cancel before the start date
@@ -36,11 +36,11 @@ StayFlow is a travel planning and booking website built with the MERN stack for 
 
 | Layer | What is used |
 |---|---|
-| Frontend | React with Vite, React Router, Tailwind CSS, Axios, react-hook-form, react-hot-toast, lucide-react, date-fns, recharts, react-leaflet |
+| Frontend | React with Vite, React Router, Tailwind CSS, Axios, react-hook-form, react-hot-toast, lucide-react, date-fns, recharts |
 | Backend | Node.js, Express, JWT in an httpOnly cookie, bcrypt, Zod, helmet, cors, express-rate-limit, express-mongo-sanitize, morgan |
 | Database | MongoDB with Mongoose (MongoDB Atlas for deployment) |
 | Payments | Razorpay test mode, with a built-in test payment page when no keys are set |
-| External APIs | OpenWeatherMap (weather, called from the server), Unsplash (seed photos), Leaflet with OpenStreetMap (maps, no key) |
+| External APIs | OpenWeatherMap (weather, called from the server), Unsplash (seed photos) |
 | Email | Brevo HTTP API (signup code, booking confirmed, password reset) |
 | Tools | Git and GitHub, Postman, Jest and Supertest, Playwright |
 
@@ -225,7 +225,7 @@ Three checks run on the server for every request: the role (a traveller cannot c
 - Passwords are hashed with bcrypt. The login token is a JWT that lasts 7 days and is kept in an httpOnly cookie, `sameSite: lax`, and `secure` in production, so JavaScript on the page cannot read it.
 - Email verification uses a 6 digit code stored only as a hash. It expires in 10 minutes, allows 5 tries and a new code can be asked after 60 seconds. Unverified users can browse but cannot book.
 - After 5 wrong passwords an account is locked for 15 minutes. Login and register are also rate limited to 10 tries per 15 minutes per IP.
-- helmet sets the security headers and a content security policy that allows only our own files, Google Fonts, Razorpay, OpenStreetMap tiles and image hosts.
+- helmet sets the security headers and a content security policy that allows only our own files, Google Fonts, Razorpay and image hosts.
 - express-mongo-sanitize removes keys starting with `$` from request bodies, which stops NoSQL operator injection.
 - Zod validates every body, query and parameter. Errors come back as 400 with the field messages.
 - Roles and ownership are checked on the server, so calling the API directly gives the same 403.

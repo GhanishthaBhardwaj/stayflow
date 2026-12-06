@@ -8,7 +8,6 @@ import { getPackage } from '../../api/packages';
 import Button from '../../components/ui/Button';
 import BookingWidget from '../../components/BookingWidget';
 import PhotoGallery from '../../components/PhotoGallery';
-import LocationMap from '../../components/LocationMap';
 import AvailabilityCalendar from '../../components/AvailabilityCalendar';
 import { Heart } from 'lucide-react';
 import useWishlist from '../../hooks/useWishlist';
@@ -138,12 +137,6 @@ export default function PackageDetail() {
             <p className="eyebrow">Best time to visit {pkg.destination.name}</p>
             <p className="mt-1.5">{pkg.destination.bestTimeToVisit}</p>
           </div>
-          {pkg.destination.location && (
-            <>
-              <h2 className="serif text-2xl mb-4">Where you will be</h2>
-              <div className="mb-10"><LocationMap location={pkg.destination.location} name={pkg.destination.name} /></div>
-            </>
-          )}
           <h2 className="serif text-2xl mb-4">
             Reviews{' '}
             {pkg.reviewCount > 0 && <span className="text-mut text-[22px]">★ {pkg.avgRating.toFixed(1)} · {pkg.reviewCount}</span>}

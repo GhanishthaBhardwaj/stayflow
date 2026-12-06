@@ -4,7 +4,6 @@ import useWishlist from '../../hooks/useWishlist';
 import useTitle from '../../hooks/useTitle';
 import { getDestination } from '../../api/destinations';
 import PackageCard from '../../components/PackageCard';
-import LocationMap from '../../components/LocationMap';
 import WeatherCard from '../../components/WeatherCard';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
@@ -61,13 +60,6 @@ export default function DestinationDetail() {
         </div>
         <div className="mt-4"><WeatherCard slug={destination.slug} name={destination.name} /></div>
       </div>
-
-      {destination.location && (
-        <div className="mt-12">
-          <h2 className="serif text-2xl mb-4">Where {destination.name} is</h2>
-          <LocationMap location={destination.location} name={destination.name} />
-        </div>
-      )}
 
       <div className="flex flex-wrap items-end justify-between gap-4 mt-16 mb-8">
         <h2 className="serif text-[clamp(26px,3.4vw,32px)]">Stays and experiences in {destination.name}</h2>
