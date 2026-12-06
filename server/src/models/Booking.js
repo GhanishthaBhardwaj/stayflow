@@ -22,6 +22,7 @@ const bookingSchema = new mongoose.Schema(
     paymentStatus: { type: String, enum: ['unpaid', 'paid', 'failed', 'refunded'], default: 'unpaid' },
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
+    slotsHeld: { type: Boolean, default: false },
     cancelReason: { type: String, trim: true },
     specialRequests: { type: String, trim: true, maxlength: 300 },
     statusHistory: [

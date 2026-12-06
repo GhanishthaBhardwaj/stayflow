@@ -3,6 +3,8 @@ const Booking = require('../models/Booking');
 const Package = require('../models/Package');
 const User = require('../models/User');
 const Coupon = require('../models/Coupon');
+const Slot = require('../models/Slot');
+const sendEmail = require('../utils/sendEmail');
 const ApiError = require('../utils/ApiError');
 const { priceBreakdown } = require('../utils/pricing');
 
@@ -84,6 +86,59 @@ const guestsTaken = async (pkg, startDate, endDate) => {
   return taken ? taken.guests : 0;
 };
 
+const slotDays = (pkg, startDate, endDate) => {
+  const days = [];
+  const last = pkg.type === 'stay' ? endDate.getTime() - DAY : endDate.getTime();
+  for (let t = startDate.getTime(); t <= last; t += DAY) days.push(new Date(t).toISOString().slice(0, 10));
+  return days;
+};
+
+const releaseSlots = async (packageId, days, guests) => {
+  await Promise.all(days.map((day) => Slot.updateOne({ package: packageId, day, guests: { $gte: guests } }, { $inc: { guests: -guests } })));
+};
+
+const reserveSlots = async (pkg, days, guests) => {
+  const done = [];
+  try {
+    for (const day of days) {
+      try {
+        await Slot.updateOne({ package: pkg._id, day, guests: { $lte: pkg.capacity - guests } }, { $inc: { guests } }, { upsert: true });
+        done.push(day);
+      } catch (err) {
+        if (err.code === 11000) throw new ApiError(409, 'Selected dates are not available');
+        throw err;
+      }
+    }
+  } catch (err) {
+    await releaseSlots(pkg._id, done, guests);
+    throw err;
+  }
+};
+
+const releaseBooking = async (booking) => {
+  if (!booking.slotsHeld) return;
+  const pkg = await Package.findById(booking.package, 'type');
+  if (pkg) await releaseSlots(pkg._id, slotDays(pkg, booking.startDate, booking.endDate), booking.guests);
+  booking.slotsHeld = false;
+};
+
+const notifyConfirmed = async (booking) => {
+  const [traveller, pkg] = await Promise.all([User.findById(booking.traveller, 'name email'), Package.findById(booking.package, 'title')]);
+  if (!traveller) return;
+  await sendEmail({
+    to: traveller.email,
+    subject: `Booking ${booking.bookingRef} confirmed`,
+    text: `Hi ${traveller.name},
+
+Your booking ${booking.bookingRef} for ${pkg ? pkg.title : 'your package'} is confirmed.
+Dates: ${booking.startDate.toISOString().slice(0, 10)} to ${booking.endDate.toISOString().slice(0, 10)}
+Guests: ${booking.guests}
+Total: Rs ${booking.totalAmount}
+
+StayFlow`,
+  }).catch(() => null);
+};
+
 const autoConfirm = async (booking) => {
   if (booking.status !== 'pending' || booking.paymentStatus !== 'paid') return booking;
   const pkg = await Package.findById(booking.package, 'instantBooking');
@@ -91,6 +146,7 @@ const autoConfirm = async (booking) => {
   booking.status = 'confirmed';
   booking.statusHistory.push({ status: 'confirmed', bySystem: true });
   await booking.save();
+  await notifyConfirmed(booking);
   return booking;
 };
 
@@ -146,19 +202,28 @@ const createBooking = async (user, { package: packageId, startDate, endDate, gue
 
   const { unitPrice, units, priceUnit, ...price } = await quoteFor(pkg, { startDate, endDate, guests, couponCode });
 
-  return Booking.create({
-    bookingRef: await makeBookingRef(),
-    startDate,
-    endDate,
-    guests,
-    specialRequests,
-    unitPrice: pkg.price,
-    ...price,
-    traveller: user._id,
-    package: pkg._id,
-    provider: pkg.provider,
-    statusHistory: [{ status: 'pending', by: user._id }],
-  });
+  const days = slotDays(pkg, startDate, endDate);
+  await reserveSlots(pkg, days, guests);
+
+  try {
+    return await Booking.create({
+      bookingRef: await makeBookingRef(),
+      startDate,
+      endDate,
+      guests,
+      specialRequests,
+      unitPrice: pkg.price,
+      ...price,
+      traveller: user._id,
+      package: pkg._id,
+      provider: pkg.provider,
+      statusHistory: [{ status: 'pending', by: user._id }],
+      slotsHeld: true,
+    });
+  } catch (err) {
+    await releaseSlots(pkg._id, days, guests);
+    throw err;
+  }
 };
 
 const setStatus = (booking, status, userId) => {
@@ -185,6 +250,7 @@ const changeStatus = async (booking, user, { status, reason }) => {
     if (!reason) throw new ApiError(400, 'A reason is required to reject a booking');
     booking.cancelReason = reason;
     refundIfPaid(booking);
+    await releaseBooking(booking);
   }
   if (status === 'completed' && startOfToday() <= booking.endDate) {
     throw new ApiError(400, 'A booking can be completed only after its end date');
@@ -192,6 +258,7 @@ const changeStatus = async (booking, user, { status, reason }) => {
 
   setStatus(booking, status, user._id);
   await booking.save();
+  if (status === 'confirmed') await notifyConfirmed(booking);
   return booking;
 };
 
@@ -203,6 +270,7 @@ const cancelBooking = async (booking, user, reason) => {
   }
   if (reason) booking.cancelReason = reason;
   if (pkg && pkg.freeCancellation) refundIfPaid(booking);
+  await releaseBooking(booking);
   setStatus(booking, 'cancelled', user._id);
   await booking.save();
   return booking;
