@@ -13,7 +13,10 @@ const router = express.Router();
 
 router.get('/', optionalAuth, validate(listPackagesSchema), pkg.list);
 router.get('/mine', protect, authorize('provider'), pkg.mine);
+router.get('/recommended', protect, authorize('traveller'), pkg.recommended);
 router.get('/:id/availability', pkg.availability);
+router.get('/:id/quote', pkg.quote);
+router.get('/:id/booked-dates', pkg.bookedDates);
 router.get('/:id', optionalAuth, pkg.getOne);
 router.post('/', protect, authorize('provider'), validate(createPackageSchema), pkg.create);
 router.put('/:id', protect, authorize('provider', 'admin'), validate(updatePackageSchema), pkg.update);

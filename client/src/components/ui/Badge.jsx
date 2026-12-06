@@ -2,7 +2,7 @@ const tones = {
   ok: 'bg-okb text-ok',
   warn: 'bg-wab text-wa',
   no: 'bg-nob text-no',
-  muted: 'bg-sand text-mut',
+  muted: 'bg-neu text-body',
 };
 
 export default function Badge({ tone = 'muted', children }) {

@@ -11,7 +11,7 @@ export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
   const mainRef = useRef(null);
   useReveal(mainRef, location.pathname);
-  const dark = user.role === 'admin';
+  const dark = user.role === 'provider';
 
   const sideColors = dark ? 'bg-ink border-0' : 'bg-pa border-r border-line';
 

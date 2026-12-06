@@ -26,12 +26,20 @@ const verify = asyncHandler(async (req, res) => {
   if (booking.paymentStatus === 'paid') throw new ApiError(409, 'This booking is already paid');
   if (booking.status !== 'pending') throw new ApiError(400, 'This booking can no longer be paid');
 
-  const { failed, razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body;
+  const { failed, mock, razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body;
 
   if (failed) {
     booking.paymentStatus = 'failed';
     await booking.save();
     return res.json({ success: true, message: 'Payment marked as failed. You can try again', data: { booking } });
+  }
+
+  if (mock) {
+    if (!paymentService.isMock()) throw new ApiError(400, 'Payment could not be verified');
+    booking.paymentStatus = 'paid';
+    booking.razorpayPaymentId = `mock_pay_${booking.bookingRef}`;
+    await booking.save();
+    return res.json({ success: true, message: 'Payment received', data: { booking } });
   }
 
   const valid = orderId === booking.razorpayOrderId && paymentService.isValidSignature(orderId, paymentId, signature);

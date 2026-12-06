@@ -7,6 +7,12 @@ const bookingSchema = new mongoose.Schema(
     endDate: { type: Date, required: true },
     guests: { type: Number, required: true, min: 1 },
     unitPrice: { type: Number, required: true, min: 0 },
+    baseAmount: { type: Number, min: 0 },
+    cleaningFee: { type: Number, default: 0, min: 0 },
+    serviceFee: { type: Number, default: 0, min: 0 },
+    gst: { type: Number, default: 0, min: 0 },
+    couponCode: { type: String, trim: true },
+    discount: { type: Number, default: 0, min: 0 },
     totalAmount: { type: Number, required: true, min: 0 },
     status: {
       type: String,

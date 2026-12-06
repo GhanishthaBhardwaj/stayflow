@@ -1,58 +1,69 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { homePathFor } from '../../routes/paths';
-import Button from '../ui/Button';
 
 const initials = (name) => name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
-export default function Navbar() {
+const links = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/destinations', label: 'Destinations' },
+  { to: '/packages', label: 'Stays' },
+  { to: '/traveller/trips', label: 'Plan a trip' },
+];
+
+export default function Navbar({ overlay = false }) {
   const { user } = useAuth();
-  const { pathname } = useLocation();
-  const [scrolled, setScrolled] = useState(false);
-  const home = pathname === '/';
-  const overlay = home && !scrolled;
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const pill = ({ isActive }) =>
+    `px-4 py-[9px] rounded-full text-sm ${isActive ? 'bg-white text-ink font-semibold' : 'text-white font-medium'}`;
+  const plain = ({ isActive }) => `text-sm ${isActive ? 'font-semibold text-ink' : 'font-medium text-ink/80 hover:text-ink'}`;
 
-  const menuClass = ({ isActive }) =>
-    overlay ? (isActive ? 'text-white' : 'text-white/85 hover:text-white') : isActive ? 'text-ink' : 'text-mut hover:text-ink';
-
-  const position = home ? 'fixed inset-x-0' : 'sticky';
-  const look = overlay ? 'border-transparent' : `border-line ${scrolled ? 'nav-blur' : 'bg-iv'}`;
+  const account = user ? (
+    <>
+      <Link to={homePathFor(user.role)} className={`hidden min-[560px]:inline text-sm font-semibold ${overlay ? 'text-white' : ''}`}>Dashboard</Link>
+      <span className="w-10 h-10 rounded-full bg-iv text-ink grid place-items-center text-[13px] font-bold">{initials(user.name)}</span>
+    </>
+  ) : (
+    <>
+      <Link to="/login" className={`btn-lift px-[22px] py-3 rounded-full text-sm font-semibold min-h-10 ${overlay ? 'bg-white text-ink' : 'bg-ink text-white'}`}>Log in</Link>
+    </>
+  );
 
   return (
-    <header className={`${position} top-0 z-40 border-b transition-colors duration-200 ${look}`}>
-      <div className={`wrap flex items-center justify-between gap-5 ${overlay ? 'h-[88px]' : 'h-[76px]'}`}>
+    <header className={overlay ? 'relative z-10' : 'bg-white border-b border-line sticky top-0 z-40'}>
+      <div className={`flex items-center justify-between gap-4 ${overlay ? 'px-5 py-4 min-[901px]:px-8 min-[901px]:py-[22px]' : 'max-w-[1240px] mx-auto px-6 py-4'}`}>
         <Link to="/" className={`logo ${overlay ? 'text-white' : ''}`}>StayFlow</Link>
-        <nav className="hidden min-[901px]:flex gap-8 text-sm">
-          <NavLink to="/destinations" className={menuClass}>Destinations</NavLink>
-          <NavLink to="/packages" className={menuClass}>Stays &amp; Experiences</NavLink>
-          <NavLink to="/traveller/trips" className={menuClass}>Plan a Trip</NavLink>
-          <NavLink to="/register" className={menuClass}>For Partners</NavLink>
-        </nav>
-        <div className="flex items-center gap-4">
-          {overlay && <span className="hidden min-[560px]:inline text-sm text-white/85">₹ INR</span>}
-          {user ? (
-            <>
-              <Link to={homePathFor(user.role)} className={`text-[13px] font-semibold ${overlay ? 'text-white' : ''}`}>Dashboard</Link>
-              <span className="w-[38px] h-[38px] rounded-full bg-pine text-white grid place-items-center text-[13px] font-semibold">
-                {initials(user.name)}
-              </span>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className={`tap min-w-10 text-center text-sm ${overlay ? 'text-white' : ''}`}>Log in</Link>
-              <Link to="/register"><Button small variant={overlay ? 'light' : 'primary'}>Sign up</Button></Link>
-            </>
-          )}
+        {overlay ? (
+          <nav className="hidden min-[901px]:flex gap-1.5 p-1.5 rounded-full bg-white/[.14] border border-white/[.22]">
+            {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={pill}>{l.label}</NavLink>)}
+          </nav>
+        ) : (
+          <nav className="hidden min-[901px]:flex gap-6">
+            {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={plain}>{l.label}</NavLink>)}
+          </nav>
+        )}
+        <div className="flex items-center gap-2.5">
+          {account}
+          <button
+            aria-label="Menu"
+            onClick={() => setOpen(!open)}
+            className={`min-[901px]:hidden w-11 h-11 rounded-full border-0 grid place-items-center ${overlay ? 'bg-white text-ink' : 'bg-iv text-ink'}`}
+          >
+            {open ? <X size={18} /> : <Menu size={18} />}
+          </button>
         </div>
       </div>
+      {open && (
+        <nav className={`min-[901px]:hidden grid gap-1 px-5 pb-4 ${overlay ? 'mx-3 mb-2 rounded-2xl bg-white/95 pt-3' : ''}`}>
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end} onClick={() => setOpen(false)} className="py-3 px-3 text-[15px] font-medium text-ink rounded-xl hover:bg-iv">{l.label}</NavLink>
+          ))}
+          {!user && <Link to="/register" onClick={() => setOpen(false)} className="py-3 px-3 text-[15px] font-semibold text-ink">Sign up</Link>}
+        </nav>
+      )}
     </header>
   );
 }

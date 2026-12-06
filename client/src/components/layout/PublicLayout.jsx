@@ -11,7 +11,7 @@ export default function PublicLayout() {
 
   return (
     <>
-      <Navbar />
+      {location.pathname !== '/' && <Navbar />}
       <div key={location.pathname} ref={pageRef} className="page">
         <Outlet />
       </div>

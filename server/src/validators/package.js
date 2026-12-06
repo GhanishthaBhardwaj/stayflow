@@ -12,6 +12,10 @@ const packageBody = z.object({
   inclusions: z.array(z.string().trim().min(1)).max(20).default([]),
   capacity: z.number({ message: 'Capacity must be a number' }).int().min(1, 'Capacity must be at least 1'),
   durationDays: z.number().int().min(1).max(60).default(1),
+  amenities: z.array(z.string().trim().min(1)).max(20).default([]),
+  instantBooking: z.boolean().default(false),
+  freeCancellation: z.boolean().default(false),
+  cleaningFee: z.number().min(0).default(0),
   imageUrls: z.array(z.string().trim().url('Each image must be a valid URL')).max(10).default([]),
   destination: z.string().min(1, 'Destination is required'),
   status: z.enum(statuses).optional(),
@@ -35,6 +39,9 @@ const listPackagesSchema = z.object({
       guests: z.coerce.number().int().min(1).optional(),
       minRating: z.coerce.number().min(0).max(5).optional(),
       status: z.enum([...statuses, 'all']).optional(),
+      amenities: z.string().optional(),
+      instantBooking: z.enum(['true', 'false']).optional(),
+      freeCancellation: z.enum(['true', 'false']).optional(),
     })
     .passthrough(),
 });

@@ -9,12 +9,12 @@ export default function Sidebar({ onNavigate }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const dark = user.role === 'admin';
-  const roleLabel = { provider: 'Partner', admin: 'Admin' }[user.role];
+  const dark = user.role === 'provider';
+  const roleLabel = { provider: 'Host', admin: 'Admin' }[user.role];
 
-  const base = 'flex gap-3 items-center px-3 py-[11px] rounded-md text-sm';
-  const idle = dark ? 'text-white/70 hover:text-white' : 'text-mut hover:text-ink';
-  const active = dark ? 'bg-white/10 text-white font-semibold' : 'bg-sand text-ink font-semibold';
+  const base = 'flex gap-3 items-center px-3 py-[11px] rounded-xl text-[15px]';
+  const idle = dark ? 'text-white/75 hover:text-white' : 'text-ink hover:bg-iv';
+  const active = dark ? 'bg-white/10 text-white font-semibold' : 'bg-ink text-white font-semibold';
 
   const handleLogout = async () => {
     await logout();
@@ -24,7 +24,7 @@ export default function Sidebar({ onNavigate }) {
 
   return (
     <nav className="flex flex-col gap-1 flex-1">
-      {roleLabel && <p className={`eyebrow px-3 pb-3 ${dark ? 'text-sunl' : ''}`}>{roleLabel}</p>}
+      {roleLabel && <p className={`eyebrow px-3 pb-3 ${dark ? 'text-sun' : ''}`}>{roleLabel}</p>}
       {navItemsFor(user.role).map(({ label, icon: Icon, to, exclude }) =>
         to ? (
           <NavLink key={label} to={to} end={to === homePathFor(user.role) || to === '/profile'} onClick={onNavigate} className={({ isActive }) => `${base} ${isActive && !(exclude && pathname.startsWith(exclude)) ? active : idle}`}>

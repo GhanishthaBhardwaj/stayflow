@@ -1,21 +1,18 @@
 import { Link } from 'react-router-dom';
 
-const col = 'grid gap-2.5 text-sm content-start';
+const col = 'grid gap-2 text-sm content-start';
 
 export default function Footer() {
   return (
-    <footer className="bg-ink text-white/65">
-      <div className="wrap pt-[72px] pb-8">
-        <div className="grid gap-10 grid-cols-2 min-[901px]:grid-cols-[2fr_repeat(3,1fr)]">
-          <div className="col-span-2 min-[901px]:col-span-1">
-            <Link to="/" className="logo text-white">StayFlow</Link>
-            <p className="mt-3 max-w-[300px] text-sm">Plan the trip, book the stays, all in one place.</p>
-          </div>
-          <div className={col}><b className="text-white font-semibold">Explore</b><span>Destinations</span><span>Stays</span><span>Experiences</span></div>
-          <div className={col}><b className="text-white font-semibold">Company</b><span>About</span><span>Partners</span><span>Help centre</span></div>
-          <div className={col}><b className="text-white font-semibold">Legal</b><span>Privacy</span><span>Terms</span></div>
+    <footer className="px-6 py-12">
+      <div className="max-w-[1240px] mx-auto flex flex-wrap gap-10 justify-between text-sm text-mut">
+        <div className="grid gap-2 content-start">
+          <Link to="/" className="logo text-ink">StayFlow</Link>
+          <span>Capstone project by Ghanishtha Bhardwaj</span>
         </div>
-        <div className="border-t border-white/10 mt-14 pt-6 text-[13px]">© 2026 StayFlow. A capstone project.</div>
+        <div className={col}><b className="text-ink font-semibold">Explore</b><Link to="/destinations">Destinations</Link><Link to="/packages">Stays</Link><Link to="/packages?type=tour">Tours</Link></div>
+        <div className={col}><b className="text-ink font-semibold">Hosts</b><Link to="/register">List your property</Link><Link to="/partner">Host dashboard</Link></div>
+        <div className={col}><b className="text-ink font-semibold">Help</b><span>Cancellation policy</span><span>Contact</span></div>
       </div>
     </footer>
   );

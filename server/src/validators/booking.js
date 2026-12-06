@@ -11,6 +11,7 @@ const createBookingSchema = z.object({
     endDate: z.coerce.date({ message: 'End date is required' }),
     guests: z.number({ message: 'Guests must be a number' }).int().min(1, 'At least 1 guest'),
     specialRequests: z.string().trim().max(300, 'Special requests can be at most 300 characters').optional(),
+    couponCode: z.string().trim().max(30).optional(),
   }),
   params: empty,
   query: empty,
@@ -54,11 +55,12 @@ const verifyPaymentSchema = z.object({
     .object({
       bookingId: z.string().min(1, 'Booking is required'),
       failed: z.boolean().optional(),
+      mock: z.boolean().optional(),
       razorpay_order_id: z.string().optional(),
       razorpay_payment_id: z.string().optional(),
       razorpay_signature: z.string().optional(),
     })
-    .refine((b) => b.failed || (b.razorpay_order_id && b.razorpay_payment_id && b.razorpay_signature), {
+    .refine((b) => b.failed || b.mock || (b.razorpay_order_id && b.razorpay_payment_id && b.razorpay_signature), {
       message: 'Payment details are missing',
     }),
   params: empty,

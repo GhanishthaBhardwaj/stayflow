@@ -2,7 +2,9 @@ const crypto = require('crypto');
 const Booking = require('../models/Booking');
 const Package = require('../models/Package');
 const User = require('../models/User');
+const Coupon = require('../models/Coupon');
 const ApiError = require('../utils/ApiError');
+const { priceBreakdown } = require('../utils/pricing');
 
 const DAY = 86400000;
 const ACTIVE = ['pending', 'confirmed'];
@@ -42,6 +44,40 @@ const checkDates = (pkg, startDate, endDate) => {
 const priceFor = (pkg, startDate, endDate, guests) =>
   pkg.type === 'stay' ? pkg.price * nightsBetween(startDate, endDate) : pkg.price * guests;
 
+const findCoupon = async (code) => {
+  if (!code) return null;
+  const coupon = await Coupon.findOne({ code: String(code).trim().toUpperCase(), isActive: true });
+  if (!coupon) throw new ApiError(400, 'This coupon code is not valid');
+  return coupon;
+};
+
+const quoteFor = async (pkg, { startDate, endDate, guests, couponCode }) => {
+  const coupon = await findCoupon(couponCode);
+  const base = priceFor(pkg, startDate, endDate, guests);
+  const cleaningFee = pkg.type === 'stay' ? pkg.cleaningFee || 0 : 0;
+  return {
+    ...priceBreakdown({ base, cleaningFee, coupon }),
+    unitPrice: pkg.price,
+    units: pkg.type === 'stay' ? nightsBetween(startDate, endDate) : guests,
+    priceUnit: pkg.priceUnit,
+  };
+};
+
+const bookedDates = async (pkg, year, month) => {
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const last = new Date(Date.UTC(year, month, 0));
+  const bookings = await Booking.find({ package: pkg._id, status: { $in: ACTIVE }, ...overlapFilter(pkg, first, new Date(last.getTime() + DAY)) });
+  const taken = {};
+  bookings.forEach((b) => {
+    const lastNight = pkg.type === 'stay' ? b.endDate.getTime() - DAY : b.endDate.getTime();
+    for (let t = b.startDate.getTime(); t <= lastNight; t += DAY) {
+      const key = new Date(t).toISOString().slice(0, 10);
+      taken[key] = (taken[key] || 0) + b.guests;
+    }
+  });
+  return Object.keys(taken).filter((d) => taken[d] >= pkg.capacity && d >= first.toISOString().slice(0, 10) && d <= last.toISOString().slice(0, 10)).sort();
+};
+
 const guestsTaken = async (pkg, startDate, endDate) => {
   const overlap = { package: pkg._id, status: { $in: ACTIVE }, ...overlapFilter(pkg, startDate, endDate) };
   const [taken] = await Booking.aggregate([{ $match: overlap }, { $group: { _id: null, guests: { $sum: '$guests' } } }]);
@@ -61,7 +97,7 @@ const checkAvailability = async (pkg, { startDate, endDate, guests }) => {
   return { available: true, message: 'Available for your dates' };
 };
 
-const createBooking = async (user, { package: packageId, startDate, endDate, guests, specialRequests }) => {
+const createBooking = async (user, { package: packageId, startDate, endDate, guests, specialRequests, couponCode }) => {
   const pkg = await Package.findById(packageId);
   if (!pkg) throw new ApiError(404, 'Package not found');
 
@@ -84,6 +120,8 @@ const createBooking = async (user, { package: packageId, startDate, endDate, gue
     throw new ApiError(409, 'Selected dates are not available');
   }
 
+  const { unitPrice, units, priceUnit, ...price } = await quoteFor(pkg, { startDate, endDate, guests, couponCode });
+
   return Booking.create({
     bookingRef: await makeBookingRef(),
     startDate,
@@ -91,7 +129,7 @@ const createBooking = async (user, { package: packageId, startDate, endDate, gue
     guests,
     specialRequests,
     unitPrice: pkg.price,
-    totalAmount: priceFor(pkg, startDate, endDate, guests),
+    ...price,
     traveller: user._id,
     package: pkg._id,
     provider: pkg.provider,
@@ -145,4 +183,4 @@ const cancelBooking = async (booking, user, reason) => {
   return booking;
 };
 
-module.exports = { createBooking, changeStatus, cancelBooking, checkAvailability };
+module.exports = { createBooking, changeStatus, cancelBooking, checkAvailability, quoteFor, bookedDates };

@@ -1,9 +1,9 @@
 const fieldClass =
-  'block w-full mt-1.5 border border-line rounded-md px-3.5 py-3 text-[15px] font-medium text-ink bg-white focus:outline-2 focus:outline-pine focus:outline-offset-1';
+  'block w-full mt-1.5 border border-line rounded-xl px-4 py-[13px] text-[15px] font-normal text-ink bg-field focus:outline-2 focus:outline-ink focus:outline-offset-1';
 
 function Field({ label, error, hint, className, children }) {
   return (
-    <label className={`block text-xs font-semibold text-mut ${className}`}>
+    <label className={`block text-[13px] font-semibold text-ink ${className}`}>
       {label}
       {children}
       {hint && !error && <span className="text-[13px] font-medium text-ok">{hint}</span>}

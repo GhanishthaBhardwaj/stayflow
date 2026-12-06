@@ -3,7 +3,9 @@ const Review = require('../models/Review');
 const bookingService = require('../services/bookingService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const Package = require('../models/Package');
 const { getPaging, pagination } = require('../utils/paginate');
+const { revenueByMonth, statusCounts } = require('../utils/analytics');
 
 const populate = (query) =>
   query
@@ -49,6 +51,45 @@ const forProvider = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Bookings fetched', data: { bookings, summary, pagination: pagination(paging, total) } });
 });
 
+const providerStats = asyncHandler(async (req, res) => {
+  const match = { provider: req.user._id };
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const daysInMonth = (monthEnd - monthStart) / 86400000;
+
+  const [months, byStatus, stays, thisMonth, all] = await Promise.all([
+    revenueByMonth(match),
+    statusCounts(match),
+    Package.countDocuments({ provider: req.user._id, type: 'stay', status: 'published' }),
+    Booking.find({ ...match, status: { $in: ['confirmed', 'completed'] }, startDate: { $lt: monthEnd }, endDate: { $gt: monthStart } }),
+    Booking.find({ ...match, paymentStatus: { $in: ['paid', 'refunded'] } }, 'totalAmount status paymentStatus'),
+  ]);
+
+  const nights = thisMonth.reduce((sum, b) => {
+    const from = Math.max(b.startDate, monthStart);
+    const to = Math.min(b.endDate, monthEnd);
+    return sum + Math.max(0, Math.round((to - from) / 86400000));
+  }, 0);
+  const paid = all.filter((b) => b.paymentStatus === 'paid');
+  const total = byStatus.reduce((sum, s) => sum + s.count, 0);
+  const cancelled = byStatus.filter((s) => ['cancelled', 'rejected'].includes(s.status)).reduce((sum, s) => sum + s.count, 0);
+  const current = months.find((m) => m.current);
+
+  res.json({
+    success: true,
+    message: 'Stats fetched',
+    data: {
+      revenueThisMonth: current.revenue,
+      occupancy: stays ? Math.min(100, Math.round((nights / (stays * daysInMonth)) * 100)) : 0,
+      averageBooking: paid.length ? Math.round(paid.reduce((sum, b) => sum + b.totalAmount, 0) / paid.length) : 0,
+      cancellationRate: total ? Math.round((cancelled / total) * 1000) / 10 : 0,
+      revenueByMonth: months,
+      bookingsByStatus: byStatus,
+    },
+  });
+});
+
 const findBooking = async (id) => {
   const booking = await Booking.findById(id);
   if (!booking) throw new ApiError(404, 'Booking not found');
@@ -87,4 +128,4 @@ const cancel = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Booking cancelled', data: { booking } });
 });
 
-module.exports = { mine, forProvider, getOne, create, updateStatus, cancel };
+module.exports = { providerStats, mine, forProvider, getOne, create, updateStatus, cancel };

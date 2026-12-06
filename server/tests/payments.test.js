@@ -74,10 +74,12 @@ describe('POST /api/payments/order', () => {
     expect((await makeOrder()).status).toBe(409);
   });
 
-  it('returns 503 when the Razorpay keys are missing and 502 when Razorpay refuses', async () => {
+  it('falls back to a mock order when the Razorpay keys are missing and returns 502 when Razorpay refuses', async () => {
     const keys = { ...env.razorpay };
     env.razorpay.keyId = undefined;
-    expect((await makeOrder()).status).toBe(503);
+    const mock = await makeOrder();
+    expect(mock.status).toBe(200);
+    expect(mock.body.data.order.mode).toBe('mock');
     Object.assign(env.razorpay, keys);
     fetchMock.mockImplementation(async () => ({ ok: false, json: async () => ({}) }));
     expect((await makeOrder()).status).toBe(502);

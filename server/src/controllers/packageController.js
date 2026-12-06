@@ -64,6 +64,9 @@ const list = asyncHandler(async (req, res) => {
   }
   if (guests) filter.capacity = { $gte: Number(guests) };
   if (minRating) filter.avgRating = { $gte: Number(minRating) };
+  if (req.query.amenities) filter.amenities = { $all: String(req.query.amenities).split(',').map((a) => new RegExp(`^${escapeRegex(a.trim())}$`, 'i')) };
+  if (req.query.instantBooking === 'true') filter.instantBooking = true;
+  if (req.query.freeCancellation === 'true') filter.freeCancellation = true;
   if (search) {
     const regex = new RegExp(escapeRegex(search), 'i');
     const matched = await Destination.find({ $or: [{ name: regex }, { state: regex }] }).distinct('_id');
@@ -122,6 +125,57 @@ const availability = asyncHandler(async (req, res) => {
   res.json({ success: true, message: result.message, data: result });
 });
 
+const findPublished = async (id) => {
+  const pkg = await Package.findById(id);
+  if (!pkg) throw new ApiError(404, 'Package not found');
+  const provider = await User.findById(pkg.provider);
+  if (pkg.status !== 'published' || !provider || !provider.isActive) throw new ApiError(404, 'Package not found');
+  return pkg;
+};
+
+const quote = asyncHandler(async (req, res) => {
+  const startDate = new Date(req.query.startDate);
+  const endDate = new Date(req.query.endDate);
+  const guests = Number(req.query.guests);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || !Number.isInteger(guests) || guests < 1) {
+    throw new ApiError(400, 'Start date, end date and guests are required');
+  }
+  const pkg = await findPublished(req.params.id);
+  if (pkg.type === 'stay' && endDate <= startDate) throw new ApiError(400, 'End date must be after start date');
+  const breakdown = await bookingService.quoteFor(pkg, { startDate, endDate, guests, couponCode: req.query.coupon });
+  res.json({ success: true, message: 'Price calculated', data: { quote: breakdown } });
+});
+
+const bookedDates = asyncHandler(async (req, res) => {
+  const [year, month] = String(req.query.month || '').split('-').map(Number);
+  if (!year || !month || month < 1 || month > 12) throw new ApiError(400, 'Month must look like 2027-01');
+  const pkg = await findPublished(req.params.id);
+  const dates = await bookingService.bookedDates(pkg, year, month);
+  res.json({ success: true, message: 'Booked dates fetched', data: { dates } });
+});
+
+const recommended = asyncHandler(async (req, res) => {
+  const past = await Booking.find({ traveller: req.user._id }).distinct('package');
+  const pastPackages = await Package.find({ _id: { $in: past } }).populate('destination', 'category');
+  const destinations = pastPackages.map((p) => p.destination?._id).filter(Boolean);
+  const categories = [...new Set(pastPackages.map((p) => p.destination?.category).filter(Boolean))];
+  const sameCategory = categories.length ? await Destination.find({ category: { $in: categories } }).distinct('_id') : [];
+  const base = { ...(await publicFilter()), _id: { $nin: past } };
+
+  let packages = [];
+  if (past.length) {
+    packages = await populateList(
+      Package.find({ ...base, destination: { $in: [...destinations, ...sameCategory] } }).sort(sorts.rating).limit(3)
+    );
+  }
+  if (packages.length < 3) {
+    const have = packages.map((p) => p._id);
+    const more = await populateList(Package.find({ ...base, _id: { $nin: [...past, ...have] } }).sort(sorts.rating).limit(3 - packages.length));
+    packages = [...packages, ...more];
+  }
+  res.json({ success: true, message: 'Recommended packages', data: { packages, personal: past.length > 0 } });
+});
+
 const create = asyncHandler(async (req, res) => {
   await checkDestination(req.body.destination);
   const pkg = await Package.create({
@@ -164,4 +218,4 @@ const setStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, message: `Package ${pkg.status}`, data: { package: pkg } });
 });
 
-module.exports = { list, mine, getOne, availability, create, update, remove, setStatus, publicFilter };
+module.exports = { list, mine, getOne, availability, quote, bookedDates, recommended, create, update, remove, setStatus, publicFilter };

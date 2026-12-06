@@ -10,11 +10,15 @@ const reviewRoutes = require('./reviewRoutes');
 const wishlistRoutes = require('./wishlistRoutes');
 const adminRoutes = require('./adminRoutes');
 
+const { publicStats } = require('../controllers/statsController');
+
 const router = express.Router();
 
 router.get('/health', (req, res) => {
   res.json({ success: true, message: 'StayFlow API is running', data: {} });
 });
+
+router.get('/stats', publicStats);
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
