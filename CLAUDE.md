@@ -10,7 +10,7 @@ StayFlow is a MERN travel planning and booking platform covering every requireme
 - A part is done only when: backend tests (Jest + Supertest) pass, `npm run build` passes for the client, there are no console errors, and the part's "Done when" check works.
 - Never commit secrets. Every key lives in `.env` and is listed by name in `.env.example`.
 - Keep everything deployment-ready from Part 1: config from env variables, secure cookies in production.
-- Every page matches `design/StayFlow_UI_Prototype_v5.html` exactly (see section 11).
+- Every page follows Design v2 in `design/v2/` (see section 11).
 - If something is unclear or missing, STOP and ask. Do not guess or use placeholders silently.
 - After every part, update PROGRESS.md: what was built, test results, anything pending.
 - Commits: author is only Ghanishtha Bhardwaj. Never add Co-Authored-By, "Generated with", or any Claude/AI/assistant mention in commits, code, README or PROGRESS.md.
@@ -56,7 +56,7 @@ stayflow/
 ├── CLAUDE.md
 ├── PROGRESS.md
 ├── README.md
-├── design/                 # StayFlow_UI_Prototype_v5.html + .pdf (source of truth)
+├── design/                 # v2/ DESIGN.md + .dc.html screens (source of truth); v5 prototype is retired
 ├── server/
 │   ├── src/
 │   │   ├── config/         # env.js, db.js
@@ -244,25 +244,19 @@ Data path: Page → hook (useFetch / form submit) → `api/packages.js` → `api
 
 Libraries (only these): react-router-dom, axios, react-hook-form, react-hot-toast, lucide-react, date-fns, react-leaflet, Razorpay Checkout script.
 
-### Design tokens (from the approved prototype)
+### Design tokens (Design v2, see design/v2/DESIGN.md)
 
 | Token | Value |
 |---|---|
-| Midnight navy | `#0F1B2D`: headings, body text, footer, trip-planner band, admin sidebar, intro screen, secondary dark buttons |
-| Saffron | `#E8A33D` (hover `#D48F2A`): only the main action on each screen, always with navy text; light saffron `#F4C26B` for small accents on navy |
-| Background | page `#F6F5F1`; cards/forms `#FFFFFF`; soft panel `#EFEDE6`; borders `#E4E1D8` |
-| Secondary | soft navy `#2C3E5C` (avatars, hover); muted text `#5B6170` |
-| Selected chips/tabs | `#F4D9A6` with navy text |
-| Status badges | confirmed/paid `#2F6B3F` on `#E6EFE6`; pending `#8A5A12` on `#F6ECD9`; rejected/cancelled `#9B2C2C` on `#F6E1DE`; completed on `#EFEDE6` |
-| Fonts | General Sans from Fontshare (`https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap`) for the whole site, never Inter. Headings 600 with letter-spacing -0.02em; body 400/500. Approved change from the prototype. |
-| Heading sizes | hero 46–84px, section titles 40–42px, card titles 19–22px |
-| Cards | photo, place and type, name, price only; rating as small white label on photo; save heart top right |
-| Radius | photos 12px, cards 14px, buttons 10px, chips 8px, search bar 16px |
-| Layout | max width 1240px; sections ~96px apart; dashboards use a 248px sidebar hidden on mobile |
-
-Route guards: ProtectedRoute (logged in) wraps RoleRoute `roles={['provider']}`. Hiding a button is UX only; the backend still blocks.
-
-Every list page has: loading skeleton, empty state, error state, pagination, toasts.
+| Navy | `#0F1B2D`: headings, primary buttons, host sidebar, final banner |
+| Ivory | `#F4F1EC`: page background; cards and forms `#FFFFFF`; input background `#FAF8F5` |
+| Champagne | `#C8A97E` fills for one accent button per page and small accents; champagne ink `#7A6446` for labels and stars |
+| Text | body `#3E4450`, muted `#6B6F78`, second heading line `#80868F`, lines `#E7E3DC`, strong lines `#D9D4CB` |
+| Status | success `#2F6B4F` on `#E6EEE9`; error `#A33A2E` on `#F5E5E2`; pending `#7A6446` on `#F3EDE3`; neutral `#3E4450` on `#ECEDEF` |
+| Font | Manrope (Google Fonts) 400/500/600/700 everywhere. Saffron and General Sans are removed. |
+| Headings | hero 80px (42 on phone), section titles 52px (32 on phone), page titles 44px; weight 700, letter-spacing -0.045em; two lines: navy statement, then grey second line |
+| Radius | page frame 32, hero image 24, images 22-24, cards 20-24, inputs 12, buttons and chips fully rounded |
+| Layout | max width 1240 (hero frame 1408); dashboards use a 248px sidebar (white for traveller and admin, navy for host); only the booking card has a shadow |
 
 ### Pages
 
@@ -317,14 +311,12 @@ Submission: GitHub repo with commits per part; README (overview, features, stack
 
 ## 11. Design fidelity rules (always follow)
 
-1. `design/StayFlow_UI_Prototype_v5.html` and `.pdf` are the source of truth. Match fonts, sizes, line heights, spacing, colours, radius, shadows, text and section order exactly.
-2. Never redesign, "improve", simplify or remove anything. If something should change, ask first and explain why. Only allowed cleanups: consistent spacing, alignment, hover/focus states, proper mobile layout.
-3. The prototype switches screens with a script, so render each screen in Playwright (`go('<screen id>')`) and use the rendered markup and CSS as reference.
-4. Use the prototype's CSS values as Tailwind theme tokens. Do not invent a new style.
-5. Mobile-first: 360–430px first, then tablet (768–1099px), then desktop (≥1100px) as in the prototype.
-6. Before saying "done" on a page, compare screenshots with the prototype at 1440px using pixelmatch, photo areas masked. Report % difference per section; fix anything above 3%. At 390px and 820px check no horizontal overflow.
-7. Every page reuses the same components and tokens. A page the prototype does not show reuses the closest screen's components and style.
-8. Motion, exactly as the prototype: intro screen on first visit per session (Discover, Plan, Book, Travel slide up on navy with a thin saffron loading line, ~2.4s), hero words rising one by one, slow hero photo zoom, sections and cards fading up on scroll with small stagger, card lift and photo zoom on hover, sticky navbar blurring on scroll, dashboard numbers counting up, page fade between routes, 0.2s button and chip transitions; respect prefers-reduced-motion.
-9. Fixed UI text comes from the prototype. Listings, prices, bookings and users come from the database and seed. Never invent content; mark anything unverified with `// CONFIRM`.
-10. If anything is unclear or missing (text, image, logo, a screen), STOP and ask.
-11. Keep PROGRESS.md updated after every part.
+1. `design/v2/DESIGN.md` and the `.dc.html` screens in `design/v2/project/` are the source of truth (they replace the v5 prototype). The screens need `support.js`, so they are read as text and not run.
+2. Match the screens for Home (Main), packages list (Search), package detail (Package), checkout and payment (Checkout), traveller dashboard and planner (Traveller), host dashboard (Host) and phone home (Mobile). Every other page uses the same components, colours and font with no new layout.
+3. Tokens live in `client/src/index.css`. Do not invent a new style. Only navy, ivory, champagne, neutrals and status colours are used.
+4. Mobile-first: 360-430px first, then tablet, then desktop. No horizontal overflow at 390px and 820px.
+5. Real photos with a navy overlay under any text.
+6. Motion as in DESIGN.md section 6: hero words rise one by one, slow hero photo zoom, sections fade up on scroll, card lift and photo zoom, 0.2s button transitions, dashboard numbers count up. Nothing animates under prefers-reduced-motion.
+7. Fixed UI text comes from the screens. Listings, prices, bookings and users come from the database and seed. Never invent content; mark anything unverified with `// CONFIRM`.
+8. If anything is unclear or missing, use the closest Design v2 style and note it in PROGRESS.md.
+9. Keep PROGRESS.md updated after every part.
