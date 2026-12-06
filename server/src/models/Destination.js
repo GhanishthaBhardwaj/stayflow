@@ -9,6 +9,10 @@ const destinationSchema = new mongoose.Schema(
     description: { type: String, required: true, trim: true },
     category: { type: String, enum: ['beach', 'mountain', 'heritage', 'city', 'adventure'], required: true },
     bestTimeToVisit: { type: String, required: true, trim: true },
+    location: {
+      lat: { type: Number, min: -90, max: 90 },
+      lng: { type: Number, min: -180, max: 180 },
+    },
     imageUrls: [{ type: String, trim: true }],
     isActive: { type: Boolean, default: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

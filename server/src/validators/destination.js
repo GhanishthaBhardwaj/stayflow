@@ -10,6 +10,12 @@ const destinationBody = z.object({
   description: z.string().trim().min(20, 'Description must be at least 20 characters').max(2000),
   category: z.enum(categories, { message: 'Pick a valid category' }),
   bestTimeToVisit: z.string().trim().min(3, 'Best time to visit is required').max(120),
+  location: z
+    .object({
+      lat: z.number({ message: 'Latitude must be a number' }).min(-90).max(90),
+      lng: z.number({ message: 'Longitude must be a number' }).min(-180).max(180),
+    })
+    .optional(),
   imageUrls: z.array(z.string().trim().url('Each image must be a valid URL')).max(10).default([]),
   isActive: z.boolean().optional(),
 });

@@ -11,6 +11,9 @@ const env = {
     keySecret: process.env.RAZORPAY_KEY_SECRET,
     baseUrl: process.env.RAZORPAY_BASE_URL || 'https://api.razorpay.com/v1',
   },
+  openWeatherKey: process.env.OPENWEATHER_API_KEY,
+  openWeatherUrl: process.env.OPENWEATHER_BASE_URL || 'https://api.openweathermap.org/data/2.5',
+  unsplashKey: process.env.UNSPLASH_ACCESS_KEY,
   email: {
     host: process.env.EMAIL_HOST,
     port: Number(process.env.EMAIL_PORT) || 587,

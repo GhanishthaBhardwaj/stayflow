@@ -11,6 +11,7 @@ const {
 const router = express.Router();
 
 router.get('/', optionalAuth, validate(listDestinationsSchema), destination.list);
+router.get('/:slug/weather', destination.weather);
 router.get('/:slug', optionalAuth, destination.getOne);
 router.post('/', protect, authorize('admin'), validate(createDestinationSchema), destination.create);
 router.put('/:id', protect, authorize('admin'), validate(updateDestinationSchema), destination.update);

@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPaging, pagination, escapeRegex } = require('../utils/paginate');
 const { publicFilter } = require('./packageController');
+const weatherService = require('../services/weatherService');
 
 const makeSlug = (name) =>
   name
@@ -60,6 +61,13 @@ const getOne = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Destination fetched', data: { destination: withPrice, packages } });
 });
 
+const weather = asyncHandler(async (req, res) => {
+  const destination = await Destination.findOne({ slug: req.params.slug, isActive: true });
+  if (!destination) throw new ApiError(404, 'Destination not found');
+  const data = await weatherService.getWeather(destination);
+  res.json({ success: true, message: 'Weather fetched', data: { weather: data } });
+});
+
 const create = asyncHandler(async (req, res) => {
   const destination = await Destination.create({
     ...req.body,
@@ -89,4 +97,4 @@ const remove = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Destination deleted', data: {} });
 });
 
-module.exports = { list, getOne, create, update, remove };
+module.exports = { list, getOne, weather, create, update, remove };
