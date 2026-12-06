@@ -1,204 +1,204 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import useFetch from '../../hooks/useFetch';
 import useWishlist from '../../hooks/useWishlist';
+import useTitle from '../../hooks/useTitle';
 import { listDestinations } from '../../api/destinations';
 import { listPackages } from '../../api/packages';
+import { getPublicStats } from '../../api/stats';
 import DestinationCard from '../../components/DestinationCard';
 import PackageCard from '../../components/PackageCard';
-import Chip from '../../components/ui/Chip';
-import Button from '../../components/ui/Button';
+import Navbar from '../../components/layout/Navbar';
+import Heading from '../../components/ui/Heading';
 import { SkeletonGrid, EmptyState, ErrorState } from '../../components/ListState';
-import useTitle from '../../hooks/useTitle';
-import { typePlural } from '../../utils/format';
 
-const heading = 'Plan every day. Book every stay.'.split(' ');
-const popular = ['Goa', 'Manali', 'Udaipur', 'Kerala'];
-const tabs = [{ label: 'All', value: '' }, ...Object.entries(typePlural).map(([value, label]) => ({ label, value }))];
+const heading = ['Discover', 'India', 'with', 'confidence'];
+const popular = ['Udaipur', 'Munnar', 'Gokarna', 'Rishikesh'];
 
-function Hero() {
+const delay = (base, step) => ({ animationDelay: `${base + step}s` });
+
+const fieldClass = 'block w-full mt-2 border border-line rounded-xl px-4 py-[13px] text-[15px] font-normal text-ink bg-field focus:outline-2 focus:outline-ink';
+
+function Hero({ stats }) {
   const navigate = useNavigate();
-  const [shown, setShown] = useState(0);
   const [where, setWhere] = useState('');
-  const [travellers, setTravellers] = useState('');
-
-  useEffect(() => {
-    const delay = document.querySelector('.intro') ? 3000 : 150;
-    const timers = heading.map((_, i) => setTimeout(() => setShown(i + 1), delay + i * 110));
-    return () => timers.forEach(clearTimeout);
-  }, []);
+  const [guests, setGuests] = useState('');
+  const [base] = useState(() => (sessionStorage.getItem('introSeen') ? 0 : 2.4));
 
   const search = (e) => {
     e.preventDefault();
     const params = new URLSearchParams();
     if (where.trim()) params.set('search', where.trim());
-    const guests = parseInt(travellers, 10);
-    if (guests > 0) params.set('guests', guests);
+    const count = parseInt(guests, 10);
+    if (count > 0) params.set('guests', count);
     navigate(`/packages?${params.toString()}`);
   };
 
-  const inputClass = 'block w-full border-0 p-0 mt-0.5 text-[15px] font-medium text-ink bg-transparent focus:outline-none';
+  const items = [
+    [stats?.packages, 'Stays, tours and activities'],
+    [stats?.destinations, 'Destinations in India'],
+    [stats?.averageRating ? stats.averageRating.toFixed(1) : '', 'Average guest rating'],
+    [stats?.providers, 'Local hosts'],
+  ];
 
   return (
-    <div className="relative h-[min(92vh,860px)] min-h-[640px] overflow-hidden text-white">
-      <div className="ph kb absolute inset-0 rounded-none">
-        <img src="/images/kerala.jpg" alt="" />
-      </div>
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(90deg,rgba(10,18,32,.62) 0%,rgba(10,18,32,.25) 55%,rgba(10,18,32,0) 80%),linear-gradient(180deg,rgba(10,18,32,.5) 0%,rgba(10,18,32,.08) 30%,rgba(10,18,32,.2) 60%,rgba(10,18,32,.7) 100%)',
-        }}
-      />
-      <div className="wrap relative z-[2] h-full flex flex-col justify-end pb-16">
-        <p className="mb-4 text-[15px] text-white/85">Stays, tours and experiences across India</p>
-        <h1 className="serif text-[clamp(46px,6.2vw,84px)] leading-none max-w-[820px]">
-          {heading.map((word, i) => (
-            <span key={i}>
-              <span className={`hw ${i < shown ? 'in' : ''}`}><span>{word}</span></span>{' '}
-            </span>
-          ))}
-        </h1>
-        <p className="mt-5 mb-8 text-lg max-w-[520px] text-white/90">
-          Find a place, build a day-by-day itinerary and book stays and experiences from local partners.
-        </p>
-        <form onSubmit={search} className="bg-white rounded-search p-2 flex flex-wrap gap-1 max-w-[900px] shadow-[0_24px_60px_rgba(0,0,0,.25)]">
-          <label className="block text-xs font-semibold text-mut flex-[2_1_200px] px-6 py-1.5">
-            Where to
-            <input value={where} onChange={(e) => setWhere(e.target.value)} placeholder="Search a destination" className={inputClass} />
-          </label>
-          <label className="block text-xs font-semibold text-mut flex-[1_1_140px] px-5 py-1.5 min-[560px]:border-l border-line">
-            Dates
-            <input placeholder="Add dates" className={inputClass} />
-          </label>
-          <label className="block text-xs font-semibold text-mut flex-[1_1_130px] px-5 py-1.5 min-[560px]:border-l border-line">
-            Travellers
-            <input value={travellers} onChange={(e) => setTravellers(e.target.value)} placeholder="2 adults" className={inputClass} />
-          </label>
-          <Button type="submit" className="min-h-[56px] px-[34px] max-[559px]:w-full">Search</Button>
-        </form>
-        <div className="flex flex-wrap items-center gap-2 mt-4 text-[13px] text-white/85">
-          <span>Popular:</span>
-          {popular.map((name) => (
-            <Link key={name} to={`/packages?search=${name}`} className="px-3 py-[5px] max-[900px]:min-h-10 max-[900px]:inline-flex max-[900px]:items-center rounded-chip bg-white/15 backdrop-blur-[6px]">{name}</Link>
+    <section className="p-2.5 min-[901px]:p-4">
+      <div className="max-w-[1408px] mx-auto bg-white rounded-[28px] min-[901px]:rounded-[32px] p-2 min-[901px]:p-3">
+        <div className="grid min-[901px]:[&>*]:col-start-1 min-[901px]:[&>*]:row-start-1 gap-2">
+          <div className="relative rounded-[22px] min-[901px]:rounded-3xl overflow-hidden min-h-[560px] min-[901px]:min-h-[700px] flex flex-col text-white">
+            <div className="ph kb absolute inset-0 rounded-none"><img src="/images/kerala.jpg" alt="" /></div>
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(15,27,45,.55) 0%,rgba(15,27,45,.2) 30%,rgba(15,27,45,.35) 65%,rgba(15,27,45,.75) 100%)' }} />
+            <div className="absolute inset-0 max-[900px]:hidden" style={{ background: 'linear-gradient(90deg,rgba(15,27,45,.55) 0%,rgba(15,27,45,0) 55%)' }} />
+            <Navbar overlay />
+            <div className="relative flex-1 flex flex-col justify-end min-[901px]:justify-center gap-4 min-[901px]:gap-6 px-5 pt-5 pb-6 min-[901px]:pl-14 min-[901px]:pt-[70px] min-[901px]:pb-[210px] max-w-[820px]">
+              <div className="rise self-start hidden min-[901px]:flex items-center gap-2.5 py-[5px] pl-[5px] pr-3.5 rounded-full bg-white/[.14] border border-white/[.28] text-[13px] font-medium" style={delay(base, 0.08)}>
+                <span className="px-2.5 py-1 rounded-full bg-sun text-ink font-semibold">New</span>Plan your trip day by day <ArrowRight size={14} />
+              </div>
+              <h1 className="text-[42px] min-[901px]:text-[80px] leading-[1.02] min-[901px]:leading-none font-bold tracking-[-0.045em]">
+                {heading.map((word, i) => (
+                  <span key={word}><span className="hrise" style={delay(base, 0.08 + i * 0.1)}>{word}</span>{' '}</span>
+                ))}
+              </h1>
+              <p className="rise max-w-[520px] text-[15px] min-[901px]:text-lg leading-[1.6] min-[901px]:leading-[1.65] text-white/85" style={delay(base, 0.5)}>
+                <span className="min-[901px]:hidden">Plan each day, book trusted stays, travel without the guesswork.</span>
+                <span className="max-[900px]:hidden">Lake palaces, tea hills and quiet coasts. Plan each day, book trusted stays, and travel without the guesswork.</span>
+              </p>
+              <div className="rise flex gap-2 min-[901px]:gap-3 flex-wrap" style={delay(base, 0.62)}>
+                <Link to="/destinations" className="btn-lift flex-1 min-[901px]:flex-none flex items-center justify-center min-[901px]:justify-start gap-3 min-h-[48px] min-[901px]:pl-[22px] min-[901px]:pr-[7px] min-[901px]:py-[7px] rounded-full bg-white text-ink font-semibold text-sm min-[901px]:text-[15px]">
+                  <span className="min-[901px]:hidden">Explore</span><span className="max-[900px]:hidden">Explore destinations</span>
+                  <span className="max-[900px]:hidden w-[34px] h-[34px] rounded-full bg-ink text-white grid place-items-center"><ArrowUpRight size={16} /></span>
+                </Link>
+                <Link to="/traveller/trips" className="btn-lift flex-1 min-[901px]:flex-none flex items-center justify-center min-[901px]:justify-start gap-3 min-h-[48px] min-[901px]:pl-[22px] min-[901px]:pr-[7px] min-[901px]:py-[7px] rounded-full border border-white/55 font-semibold text-sm min-[901px]:text-[15px]">
+                  <span className="min-[901px]:hidden">Plan a trip</span><span className="max-[900px]:hidden">Plan your trip</span>
+                  <span className="max-[900px]:hidden w-[34px] h-[34px] rounded-full bg-white/[.18] grid place-items-center"><ArrowUpRight size={16} /></span>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <form onSubmit={search} className="rise relative z-10 self-end bg-white min-[901px]:rounded-[20px] min-[901px]:mx-6 min-[901px]:mb-6 p-3 min-[901px]:p-[22px] grid gap-4" style={delay(base, 0.76)}>
+            <div className="flex flex-wrap gap-3.5 items-end">
+              <label className="flex-[2_1_220px] text-[13px] font-semibold">Destination
+                <input value={where} onChange={(e) => setWhere(e.target.value)} placeholder="Where are you going?" className={fieldClass} />
+              </label>
+              <label className="flex-[1_1_170px] text-[13px] font-semibold">When
+                <input placeholder="Select dates" className={fieldClass} />
+              </label>
+              <label className="flex-[1_1_170px] text-[13px] font-semibold">Guests
+                <input value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="2 adults" className={fieldClass} />
+              </label>
+              <button type="submit" className="btn-lift max-[900px]:w-full min-h-[50px] px-[34px] rounded-xl bg-ink text-white font-semibold text-[15px] border-0">Search</button>
+            </div>
+            <div className="flex gap-2 flex-wrap items-center text-[13px] text-mut">
+              <span className="mr-1">Popular:</span>
+              {popular.map((name, i) => (
+                <Link key={name} to={`/packages?search=${name}`} className={`px-3 py-1.5 max-[900px]:min-h-10 max-[900px]:inline-flex max-[900px]:items-center rounded-full ${i === 0 ? 'bg-ink text-white' : 'border border-line text-ink'}`}>{name}</Link>
+              ))}
+            </div>
+          </form>
+        </div>
+
+        <div className="grid grid-cols-2 min-[901px]:grid-cols-4 gap-px min-[901px]:gap-0 max-[900px]:mt-2 max-[900px]:rounded-2xl max-[900px]:overflow-hidden max-[900px]:bg-[#EFEBE4] min-[901px]:px-5 min-[901px]:pt-7 min-[901px]:pb-4">
+          {items.map(([value, label], i) => (
+            <div key={label} className="rise bg-white max-[900px]:p-3.5 min-[901px]:px-6 min-[901px]:py-1 min-[901px]:border-l min-[901px]:border-line grid gap-1 content-start" style={delay(base, 0.9 + i * 0.1)}>
+              <b className="text-2xl min-[901px]:text-[34px] font-semibold tracking-[-0.04em]">{value}</b>
+              <span className="text-xs min-[901px]:text-sm text-mut">{label}</span>
+            </div>
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
 function Destinations() {
   const { heartProps } = useWishlist();
-  const { data, loading, error, reload } = useFetch(() => listDestinations({ limit: 5 }), []);
+  const [page, setPage] = useState(1);
+  const { data, loading, error, reload } = useFetch(() => listDestinations({ limit: 4, page }), [page]);
   const items = data?.destinations || [];
+  const pages = data?.pagination?.pages || 1;
 
   return (
-    <section className="wrap pt-24 pb-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-11">
-        <div>
-          <p className="eyebrow">Destinations</p>
-          <h2 className="serif text-[clamp(32px,4vw,42px)] leading-[1.08] mt-3">Where will you go next?</h2>
-        </div>
-        <Link to="/destinations" className="link">View all destinations</Link>
-      </div>
-      {loading && <SkeletonGrid count={5} height={260} />}
-      {error && <ErrorState message={error} onRetry={reload} />}
-      {!loading && !error && items.length === 0 && <EmptyState title="No destinations yet" text="Check back soon." />}
-      {!loading && !error && items.length > 0 && (
-        <div className="grid grid-cols-2 min-[700px]:grid-cols-4 auto-rows-[260px] min-[700px]:grid-rows-[300px_300px] gap-5">
-          {items.map((d, i) => <DestinationCard key={d._id} destination={d} large={i === 0} {...heartProps('destination', d)} />)}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function PlannerBand() {
-  const steps = ['Pick a destination and dates', 'Build your day-by-day itinerary', 'Book and pay securely'];
-  return (
-    <section className="wrap py-20">
-      <div className="bg-ink text-white rounded-[20px] p-8 min-[700px]:p-16 flex flex-wrap gap-12 min-[900px]:gap-16 items-center">
-        <div className="flex-[1_1_380px]">
-          <p className="eyebrow text-sunl">Trip planner</p>
-          <h2 className="serif text-[clamp(32px,4vw,42px)] leading-[1.08] mt-3.5 mb-[22px]">Your trip, day by day.</h2>
-          <p className="text-white/70 text-base max-w-[460px] mb-[34px]">
-            Add activities to each day, reorder them in a tap, and book the stays and experiences that fit your plan.
-          </p>
-          <div className="grid gap-4 mb-10 text-[15px]">
-            {steps.map((s) => (
-              <div key={s} className="flex items-center gap-4"><Check size={20} strokeWidth={2} className="text-sunl shrink-0" />{s}</div>
-            ))}
+    <section id="dest" className="px-6 py-14 min-[901px]:py-24">
+      <div className="max-w-[1240px] mx-auto grid gap-10">
+        <div className="flex flex-wrap gap-4 items-end justify-between">
+          <Heading label="Destinations" title="Choose your next escape." second="Hand-picked across India." />
+          <div className="flex gap-2.5">
+            <button aria-label="Previous" disabled={page <= 1} onClick={() => setPage(page - 1)} className="w-[52px] h-[52px] rounded-full border border-line2 bg-transparent text-ink grid place-items-center disabled:opacity-40"><ArrowLeft size={18} /></button>
+            <button aria-label="Next" disabled={page >= pages} onClick={() => setPage(page + 1)} className="w-[52px] h-[52px] rounded-full border-0 bg-ink text-white grid place-items-center disabled:opacity-40"><ArrowRight size={18} /></button>
           </div>
-          <Link to="/traveller/trips"><Button variant="light">Plan my trip</Button></Link>
         </div>
-        <div className="flex-[1_1_440px] bg-white text-ink rounded-card p-7 shadow-[0_30px_60px_rgba(0,0,0,.3)]">
-          <div className="flex items-center justify-between mb-[22px]">
-            <div>
-              <div className="serif text-[22px]">Kerala Escape</div>
-              <div className="text-[13px] text-mut">12 – 15 Jan · 2 travellers</div>
-            </div>
-            <span className="tag bg-okb text-ok">2 booked</span>
+        {loading && <SkeletonGrid count={4} height={440} min={260} />}
+        {error && <ErrorState message={error} onRetry={reload} />}
+        {!loading && !error && items.length === 0 && <EmptyState title="No destinations yet" text="Check back soon." />}
+        {!loading && !error && items.length > 0 && (
+          <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
+            {items.map((d) => <DestinationCard key={d._id} destination={d} tall {...heartProps('destination', d)} />)}
           </div>
-          <div className="border-t border-line py-[18px]">
-            <p className="eyebrow mb-2.5">Day 1 · Kochi</p>
-            <div className="flex justify-between py-[5px]"><span>Fort Kochi heritage walk</span><span className="text-[13px] text-mut">10:00</span></div>
-            <div className="flex justify-between py-[5px]"><span>Kathakali evening show</span><span className="text-[13px] text-mut">18:30</span></div>
-          </div>
-          <div className="border-t border-line py-[18px]">
-            <p className="eyebrow mb-2.5">Day 2 · Alleppey</p>
-            <div className="flex justify-between py-[5px]"><span>Houseboat check-in</span><span className="text-[13px] text-mut">12:00</span></div>
-            <div className="flex justify-between py-[5px]"><span>Sunset on the backwaters</span><span className="text-[13px] text-mut">17:45</span></div>
-          </div>
-          <div className="border-t border-line pt-4 text-[13px] text-mut">+ Add an activity to Day 3</div>
-        </div>
+        )}
       </div>
     </section>
   );
 }
 
-function FeaturedPackages() {
+function FeaturedStays() {
   const { heartProps } = useWishlist();
-  const [type, setType] = useState('');
-  const { data, loading, error, reload } = useFetch(() => listPackages({ limit: 4, type: type || undefined }), [type]);
+  const { data, loading, error, reload } = useFetch(() => listPackages({ limit: 3, type: 'stay', minRating: 4, sort: 'rating' }), []);
   const items = data?.packages || [];
 
   return (
-    <section className="wrap pt-10 pb-24">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-        <div>
-          <p className="eyebrow">Stays &amp; experiences</p>
-          <h2 className="serif text-[clamp(32px,4vw,42px)] leading-[1.08] mt-3">Handpicked by our partners</h2>
+    <section id="stays" className="px-6 py-14 min-[901px]:py-24 bg-white">
+      <div className="max-w-[1240px] mx-auto grid gap-10">
+        <div className="flex flex-wrap gap-4 items-end justify-between">
+          <Heading label="Featured stays" title="Places guests love." second="Rated 4 and above." />
+          <Link to="/packages?type=stay" className="btn-lift px-5 py-3 rounded-full border border-line2 text-[15px] font-semibold">View all stays</Link>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((t) => <Chip key={t.label} active={type === t.value} onClick={() => setType(t.value)}>{t.label}</Chip>)}
-        </div>
+        {loading && <SkeletonGrid count={3} height={280} min={300} />}
+        {error && <ErrorState message={error} onRetry={reload} />}
+        {!loading && !error && items.length === 0 && <EmptyState title="Nothing here yet" text="No stays are published right now." />}
+        {!loading && !error && items.length > 0 && (
+          <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+            {items.map((p) => <PackageCard key={p._id} pkg={p} plain {...heartProps('package', p)} />)}
+          </div>
+        )}
       </div>
-      {loading && <SkeletonGrid count={4} />}
-      {error && <ErrorState message={error} onRetry={reload} />}
-      {!loading && !error && items.length === 0 && <EmptyState title="Nothing here yet" text="No packages of this type are published right now." />}
-      {!loading && !error && items.length > 0 && (
-        <div className="grid gap-7 grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
-          {items.map((p) => <PackageCard key={p._id} pkg={p} {...heartProps('package', p)} />)}
-        </div>
-      )}
     </section>
   );
 }
 
-function PartnerBand() {
+function Stories({ reviews }) {
+  if (!reviews?.length) return null;
   return (
-    <section className="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] bg-sand max-w-[1176px] mx-5 min-[1216px]:mx-auto mb-24 rounded-[20px] overflow-hidden">
-      <div className="ph rounded-none min-h-[420px] relative"><img src="/images/beach-huts.jpg" alt="" loading="lazy" /></div>
-      <div className="py-16 min-[700px]:py-20 px-8 min-[700px]:px-[clamp(32px,6vw,96px)] flex flex-col justify-center">
-        <p className="eyebrow">For travel partners</p>
-        <h2 className="serif text-[clamp(30px,4vw,40px)] leading-[1.08] mt-3.5 mb-[18px]">Host stays and experiences with StayFlow.</h2>
-        <p className="text-mut text-base max-w-[460px] mb-8">
-          List your packages, accept or decline booking requests and manage every guest from one dashboard.
-        </p>
-        <div><Link to="/register"><Button variant="outline">Become a partner</Button></Link></div>
+    <section className="px-6 py-14 min-[901px]:py-24">
+      <div className="max-w-[1240px] mx-auto grid gap-10">
+        <Heading center label="Guest stories" title="Trips that went right." second="In their own words." />
+        <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
+          {reviews.map((r) => (
+            <div key={r._id} className="card p-8 grid gap-6 content-start">
+              <span className="text-[15px] tracking-[3px] text-cink" aria-label={`${r.rating} stars`}>{'★'.repeat(r.rating)}</span>
+              <p className="text-lg leading-[1.6] tracking-[-0.01em]">{r.comment}</p>
+              <div className="flex items-center gap-3 pt-5 border-t border-[#EFEBE4]">
+                <span className="w-11 h-11 rounded-full bg-iv grid place-items-center font-semibold">{r.user?.[0]}</span>
+                <span className="grid"><b className="text-[15px] font-semibold">{r.user}</b><span className="text-[13px] text-mut">{r.package}{r.destination ? `, ${r.destination}` : ''}</span></span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Banner() {
+  return (
+    <section className="px-4 pb-4">
+      <div className="max-w-[1408px] mx-auto px-6 py-16 min-[901px]:px-14 min-[901px]:py-20 rounded-[32px] bg-ink grid gap-6 justify-items-center text-center">
+        <h2 className="max-w-[760px] text-[34px] min-[901px]:text-[56px] font-bold tracking-[-0.045em] leading-[1.05] text-white">Your next trip is five minutes away.</h2>
+        <p className="text-lg text-white/70">Pick a place, plan the days, book the stay.</p>
+        <Link to="/traveller/trips" className="btn-lift flex items-center gap-3 pl-[26px] pr-[7px] py-[7px] rounded-full bg-sun text-ink font-semibold text-base">
+          Start planning <span className="w-[38px] h-[38px] rounded-full bg-ink text-white grid place-items-center"><ArrowUpRight size={17} /></span>
+        </Link>
       </div>
     </section>
   );
@@ -206,14 +206,15 @@ function PartnerBand() {
 
 export default function Home() {
   useTitle('Plan every day, book every stay');
+  const { data: stats } = useFetch(() => getPublicStats(), []);
 
   return (
     <>
-      <Hero />
+      <Hero stats={stats} />
       <Destinations />
-      <PlannerBand />
-      <FeaturedPackages />
-      <PartnerBand />
+      <FeaturedStays />
+      <Stories reviews={stats?.reviews} />
+      <Banner />
     </>
   );
 }

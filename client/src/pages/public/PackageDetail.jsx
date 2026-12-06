@@ -9,6 +9,9 @@ import Button from '../../components/ui/Button';
 import BookingWidget from '../../components/BookingWidget';
 import PhotoGallery from '../../components/PhotoGallery';
 import LocationMap from '../../components/LocationMap';
+import AvailabilityCalendar from '../../components/AvailabilityCalendar';
+import { Heart } from 'lucide-react';
+import useWishlist from '../../hooks/useWishlist';
 import Spinner from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ListState';
 import { formatPrice, typeLabel } from '../../utils/format';
@@ -40,7 +43,7 @@ function Gallery({ images, title }) {
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="absolute right-4 bottom-4 bg-white text-ink text-sm font-semibold px-4 min-h-[40px] rounded-btn border border-line transition-colors duration-200 hover:bg-sand"
+          className="absolute right-4 bottom-4 bg-white text-ink text-sm font-semibold px-4 min-h-[40px] rounded-btn border border-line transition-colors duration-200 hover:bg-iv"
         >
           Show all photos
         </button>
@@ -53,6 +56,8 @@ function Gallery({ images, title }) {
 export default function PackageDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { heartProps } = useWishlist();
+  const [dates, setDates] = useState({ start: '', end: '' });
   const { data, loading, error, reload } = useFetch(() => getPackage(id), [id]);
   const pkg = data?.package;
   const reviews = data?.reviews || [];
@@ -101,6 +106,11 @@ export default function PackageDetail() {
         </div>
         <div className="flex gap-2.5">
           <Button variant="outline" small onClick={share}>Share</Button>
+          {heartProps('package', pkg).onSave && (
+            <Button variant="outline" small onClick={heartProps('package', pkg).onSave}>
+              <Heart size={15} fill={heartProps('package', pkg).saved ? '#0F1B2D' : 'none'} /> {heartProps('package', pkg).saved ? 'Saved' : 'Save'}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -108,22 +118,23 @@ export default function PackageDetail() {
 
       <div className="flex flex-wrap gap-16 mt-12">
         <div className="flex-[1_1_540px] min-w-0">
-          <div className="flex flex-wrap gap-10 pb-7 border-b border-line">
+          <div className="flex flex-wrap gap-7 pb-7 border-b border-line text-[15px]">
             {stats.map(([value, label]) => (
-              <div key={label}><p className="serif text-[30px]">{value}</p><p className="text-[13px] text-mut">{label}</p></div>
+              <span key={label}><b>{value}</b> {label.toLowerCase()}</span>
             ))}
           </div>
           <h2 className="serif text-2xl mt-8 mb-3">About this {typeLabel[pkg.type].toLowerCase()}</h2>
           <p className="text-mut text-base leading-[1.8] max-w-[620px]">{pkg.description}</p>
           {pkg.inclusions.length > 0 && (
             <>
-              <h2 className="serif text-2xl mt-9 mb-4">What&apos;s included</h2>
-              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-8 gap-y-3.5 max-w-[560px] text-[15px]">
-                {pkg.inclusions.map((item) => <span key={item}>{item}</span>)}
+              <h2 className="serif text-2xl mt-9 mb-4">What this {typeLabel[pkg.type].toLowerCase()} offers</h2>
+              <div className="grid grid-cols-2 min-[700px]:grid-cols-3 gap-3.5 text-[15px]">
+                {pkg.inclusions.map((item) => <span key={item}>◦ {item}</span>)}
               </div>
             </>
           )}
-          <div className="my-10 px-7 py-6 bg-sand rounded-lg">
+          {canBook && <div className="mt-10"><AvailabilityCalendar packageId={pkg._id} start={dates.start} end={dates.end} /></div>}
+          <div className="my-10 px-7 py-6 bg-sand rounded-[20px]">
             <p className="eyebrow">Best time to visit {pkg.destination.name}</p>
             <p className="mt-1.5">{pkg.destination.bestTimeToVisit}</p>
           </div>
@@ -145,7 +156,7 @@ export default function PackageDetail() {
           {reviews.map((review) => (
             <div key={review._id} className="border-t border-line pt-5 pb-5">
               <div className="flex items-center gap-3.5">
-                <span className="w-11 h-11 rounded-full bg-sand grid place-items-center font-semibold">{initials(review.user?.name)}</span>
+                <span className="w-11 h-11 rounded-full bg-iv grid place-items-center font-semibold">{initials(review.user?.name)}</span>
                 <div>
                   <b>{review.user?.name || 'Guest'}</b>
                   <p className="text-[13px] text-mut">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
@@ -158,7 +169,7 @@ export default function PackageDetail() {
 
         <aside className="flex-[0_1_380px] min-[900px]:sticky min-[900px]:top-16 self-start w-full">
           {canBook ? (
-            <BookingWidget pkg={pkg} />
+            <BookingWidget pkg={pkg} onDates={setDates} />
           ) : (
             <div className="card p-7 shadow-[0_20px_50px_rgba(15,27,45,.08)]">
               <p><span className="serif text-4xl">{formatPrice(pkg.price)}</span> <span className="text-mut">/ {unit}</span></p>

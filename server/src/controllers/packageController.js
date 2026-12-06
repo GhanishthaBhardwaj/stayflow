@@ -22,7 +22,7 @@ const publicFilter = async () => {
   return { status: 'published', provider: { $nin: inactiveProviders } };
 };
 
-const populateList = (query) => query.populate('destination', 'name slug').populate('provider', 'name');
+const populateList = (query) => query.populate('destination', 'name slug state').populate('provider', 'name');
 
 const findOwned = async (req) => {
   const pkg = await Package.findById(req.params.id);

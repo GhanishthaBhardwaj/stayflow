@@ -1,23 +1,27 @@
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { SaveHeart } from './PackageCard';
-import { formatPrice, shortBestTime } from '../utils/format';
+import { formatPrice } from '../utils/format';
 
-export default function DestinationCard({ destination, large = false, saved, onSave }) {
+export default function DestinationCard({ destination, tall = false, saved, onSave }) {
   const price = destination.startingPrice ? `from ${formatPrice(destination.startingPrice)}` : 'coming soon';
   return (
     <Link
       to={`/destinations/${destination.slug}`}
-      className={`relative block ${large ? 'col-span-2 min-[700px]:row-span-2' : ''}`}
+      className={`lift relative flex flex-col justify-end rounded-3xl overflow-hidden ${tall ? 'h-[440px]' : 'h-[340px]'}`}
     >
-      <div className="ph absolute inset-0 rounded-[6px]">
+      <div className="ph absolute inset-0 rounded-none">
         <img src={destination.imageUrls[0]} alt={destination.name} loading="lazy" />
       </div>
       {onSave && <SaveHeart saved={saved} onClick={(e) => { e.preventDefault(); onSave(destination); }} />}
-      <div className={`absolute inset-0 rounded-[6px] bg-gradient-to-b from-transparent ${large ? 'from-55%' : 'from-50%'} to-black/55 pointer-events-none`} />
-      <div className={`absolute text-white z-[2] ${large ? 'left-7 bottom-[26px]' : 'left-5 bottom-[18px]'}`}>
-        {large && <p className="text-[13px] text-white/85">Best {shortBestTime(destination.bestTimeToVisit)} · stays {price}</p>}
-        <h3 className={`serif ${large ? 'text-4xl leading-[1.12]' : 'text-[22px]'}`}>{destination.name}</h3>
-        {!large && <p className="text-[13px] text-white/85">Stays {price}</p>}
+      <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 via-55% to-ink/15 pointer-events-none" />
+      <div className="relative z-[2] p-6 flex items-end justify-between gap-2.5">
+        <div className="grid gap-1.5">
+          <span className="text-xs font-medium tracking-[.1em] uppercase text-white/75">{destination.state}</span>
+          <b className="text-[28px] font-semibold tracking-[-0.03em] text-white">{destination.name}</b>
+          <span className="text-sm text-white/80">Stays {price}</span>
+        </div>
+        <span className="w-[42px] h-[42px] rounded-full bg-white text-ink grid place-items-center shrink-0"><ArrowUpRight size={18} strokeWidth={1.8} /></span>
       </div>
     </Link>
   );
