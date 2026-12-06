@@ -133,7 +133,7 @@ Status codes: 200, 201, 400, 401, 403, 404, 409 (duplicate), 429, 500.
 
 ## 5. Database models
 
-Eight collections, linked by ObjectId, `timestamps: true` on every schema.
+Nine collections, linked by ObjectId, `timestamps: true` on every schema.
 
 | Model | Key fields | References | Indexes / rules |
 |---|---|---|---|
@@ -145,6 +145,7 @@ Eight collections, linked by ObjectId, `timestamps: true` on every schema.
 | Booking | bookingRef, startDate, endDate, guests, unitPrice, totalAmount, status, paymentStatus (unpaid/paid/failed/refunded), razorpayOrderId, razorpayPaymentId, cancelReason, specialRequests (optional, max 300 chars), statusHistory [{ status, by, at }] | traveller → User, package → Package, provider → User | bookingRef unique; price copied at booking time |
 | Review | rating (1–5), comment, isHidden | user, package, booking | unique on booking |
 | Wishlist | itemType (package/destination), item | user, item → Package or Destination (refPath) | unique on user + itemType + item |
+| Coupon | code, type (percent/flat), value, maxDiscount, description, isActive | none | code unique; validated on the backend and the discount is saved on the booking |
 
 Package.avgRating and reviewCount are recalculated by the review service after every review is added, hidden or deleted.
 
@@ -171,6 +172,12 @@ List endpoints accept `?page=&limit=&search=&sort=` plus filters.
 | GET | /packages/mine | provider | Own packages |
 | GET | /packages/:id | public | Details + reviews |
 | GET | /packages/:id/availability | public | Check `?startDate=&endDate=&guests=` against capacity |
+| GET | /packages/:id/quote | public | Price breakdown (nights, cleaning, service fee, GST, coupon) for `?startDate=&endDate=&guests=&coupon=` |
+| GET | /packages/:id/booked-dates | public | Fully booked dates for `?month=2027-01` |
+| GET | /packages/recommended | traveller | Packages like past bookings, else top rated |
+| GET | /stats | public | Counts, average rating and latest reviews for Home |
+| GET | /bookings/provider/stats | provider | Revenue this month, occupancy, average booking, cancellation rate, revenue by month, bookings by status |
+| GET | /payments/mode | logged in | `mock` or `razorpay` |
 | POST | /packages | provider | Create |
 | PUT/DELETE | /packages/:id | provider owner, admin | Edit / delete (blocked if future bookings exist) |
 | PATCH | /packages/:id/status | provider owner, admin | Publish / pause |
@@ -242,7 +249,7 @@ React (Vite) + React Router + Tailwind, one axios instance, an api layer and Aut
 
 Data path: Page → hook (useFetch / form submit) → `api/packages.js` → `api/client.js` (baseURL from `VITE_API_URL`, default `/api`; `withCredentials: true`) → backend. A 401 is caught by the axios interceptor, which clears the user and redirects to /login.
 
-Libraries (only these): react-router-dom, axios, react-hook-form, react-hot-toast, lucide-react, date-fns, react-leaflet, Razorpay Checkout script.
+Libraries (only these): react-router-dom, axios, react-hook-form, react-hot-toast, lucide-react, date-fns, recharts, react-leaflet, Razorpay Checkout script.
 
 ### Design tokens (Design v2, see design/v2/DESIGN.md)
 

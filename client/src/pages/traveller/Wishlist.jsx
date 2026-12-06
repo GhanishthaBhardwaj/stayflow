@@ -37,7 +37,7 @@ export default function Wishlist() {
           {shown.map((entry) =>
             entry.itemType === 'package'
               ? <PackageCard key={entry._id} pkg={entry.item} saved onSave={() => toggle('package', entry.item)} />
-              : <div key={entry._id} className="grid h-[300px]"><DestinationCard destination={entry.item} saved onSave={() => toggle('destination', entry.item)} /></div>
+              : <div key={entry._id} className="grid"><DestinationCard destination={entry.item} saved onSave={() => toggle('destination', entry.item)} /></div>
           )}
         </div>
       )}

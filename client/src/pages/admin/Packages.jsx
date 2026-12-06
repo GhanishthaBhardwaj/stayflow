@@ -70,7 +70,7 @@ export default function Packages() {
       {error && <ErrorState message={error} onRetry={reload} />}
       {!loading && !error && items.length === 0 && <EmptyState title="No packages here" text="Packages added by partners appear in this list." />}
       {!loading && !error && items.length > 0 && (
-        <div className="card overflow-x-auto mb-8">
+        <div tabIndex={0} role="region" aria-label="Table" className="card overflow-x-auto mb-8">
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="text-left text-[13px] font-medium text-mut">

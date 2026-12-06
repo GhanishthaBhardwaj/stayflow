@@ -82,7 +82,7 @@ export default function Dashboard() {
           {bookings.length === 0 ? (
             <div className="card p-8 text-mut">No bookings yet. <Link to="/packages" className="link">Browse packages</Link> and request your dates.</div>
           ) : (
-            <div className="card overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label="Table" className="card overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr className="text-left text-[13px] font-medium text-mut">

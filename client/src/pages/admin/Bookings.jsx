@@ -49,7 +49,7 @@ export default function Bookings() {
       {error && <ErrorState message={error} onRetry={reload} />}
       {!loading && !error && bookings.length === 0 && <EmptyState title="No bookings found" text="Change the filter or the search to see more." />}
       {!loading && !error && bookings.length > 0 && (
-        <div className="card overflow-x-auto mb-8">
+        <div tabIndex={0} role="region" aria-label="Table" className="card overflow-x-auto mb-8">
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="text-left text-[13px] font-medium text-mut">

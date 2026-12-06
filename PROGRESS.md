@@ -253,3 +253,30 @@ The Playwright demo test passes.
 ### Notes
 - README tools list leaves out the assistant tool named in CLAUDE.md section 2, because the rules say nothing in the repo may mention it.
 - The login rate limit is per IP and in memory, so running the demo test and the audit script many times against one running server can hit it. Restart the server to reset it.
+
+## Design v2 and upgrades (done, branch v2)
+
+### Design
+- `design/v2/` (DESIGN.md and the `.dc.html` screens) replaces the v5 prototype as the source of truth. CLAUDE.md section 8 tokens and section 11 rules are updated.
+- Font is Manrope from Google Fonts. Saffron is gone; colours are navy, ivory, champagne, neutrals and status colours. The helmet CSP now allows Google Fonts.
+- Tokens, Button (navy pill), Chip, Badge, Input, a new `Heading` (navy line plus grey second line), Navbar (white bar, and a see-through pill menu inside the Home photo), Sidebar (host is navy, traveller and admin are white) and the cards follow Design v2.
+- Home is rebuilt from `Main.dc.html` and `Mobile.dc.html`: one white frame, photo with the menu inside, hero words rising, docked search panel with popular chips, stats row (from the database), destinations (paged with the arrows), featured stays, guest stories (real reviews) and the final banner.
+- Packages list follows `Search.dc.html`, package detail follows `Package.dc.html`, checkout and payment follow `Checkout.dc.html`, traveller and host dashboards follow `Traveller.dc.html` and `Host.dc.html`. Other pages only picked up the new tokens and components.
+- Screenshots: `docs/design/before/` and `docs/design/after/` (home, package detail, traveller dashboard at 1440px).
+
+### Upgrades
+1. Payment mock mode: with no Razorpay keys, or `PAYMENT_MODE=mock`, Payment shows a test page with Pay and "Simulate a failed payment" ("Test mode, no real money"). It sets paid or failed the same way as the Razorpay path.
+2. Advanced filters on the packages list (destination, type, price range, guests, amenities, rating, instant booking, free cancellation, sort), active filter chips, Clear all, all kept in the URL. New optional package fields `amenities`, `instantBooking`, `freeCancellation`, `cleaningFee`.
+3. Price breakdown (nights x price, cleaning fee, service fee, GST, coupon) in the booking card, checkout and payment. Rates come from `SERVICE_FEE_PERCENT` and `GST_PERCENT`. Coupon model with FIRSTTRIP, MONSOON15 and WEEKEND500, checked on the backend and saved on the booking.
+4. Revenue charts (recharts) on the provider and admin dashboards from MongoDB aggregations.
+5. Availability calendar on package detail and "Recommended for you" on the traveller dashboard.
+6. Seed: 27 destinations, 71 packages, 8 providers, 20 travellers, 331 bookings (all statuses, spread from 6 months back to 3 months ahead), 157 reviews, wishlists, 7 trips and the 3 coupons. The 3 demo logins are unchanged.
+
+### Tests
+- New `tests/upgrades.test.js` covers price and coupon logic, quote, booked dates, recommended, filters, mock payment and the stats endpoints.
+
+### Needs Ghanishtha
+- `UNSPLASH_ACCESS_KEY` is not set, so the 71 new packages reuse the 20 local photos and many cards repeat the same image. Add the key and run `npm run seed` once; photos are cached in `server/.photo-cache.json`.
+- Home "When" field is a placeholder like in the design; packages are not filtered by dates.
+- Instant booking and free cancellation are labels and filters only. Booking still needs the host to confirm, and cancelling is allowed before the start date for every package.
+- Guest stories on Home come from the newest 4 and 5 star reviews with a comment.
