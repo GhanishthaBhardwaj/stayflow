@@ -193,3 +193,38 @@ A deactivated user cannot log in. Proved by the Jest test "deactivates a user, w
 - The prototype's traveller dashboard shows "Completed trips". Trips have no completed state in the blueprint, so this counts trips whose end date has passed.
 - Admin "Reviews" and the admin reviews list (`GET /admin/reviews`) are not in the blueprint endpoint table. They are needed for the Reviews page.
 - The login rate limit (10 tries per 15 minutes per IP) is in memory. Restart the server if you hit it while testing.
+
+## Fixes after Parts 3 to 6 (done)
+
+### Keys
+RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, OPENWEATHER_API_KEY and UNSPLASH_ACCESS_KEY are all missing from `server/.env`. `client/.env` was created from the example (VITE_RAZORPAY_KEY_ID is empty). Every feature has a fallback, see "Needs Ghanishtha" below.
+
+### Done
+- `GET /admin/reviews`, `GET /packages/:id/availability` and the `specialRequests` and `location` fields are now in CLAUDE.md.
+- Package detail: "Show all photos" opens a modal gallery. The booking card shows "Available for your dates" or the reason it is not available, and blocks the request button when it is not. The availability check reuses the same rules as booking creation (`bookingService.checkAvailability`).
+- Special requests (max 300 characters) on checkout, saved on the booking and shown on the payment page and booking detail.
+- Removed from our pages: the read-only guest details block on checkout (replaced by the special requests box) and the "Guest details" heading on the payment page (now "Your booking"). The cleaning and service fee rows and "Add to my trip plan" were never built, so nothing on screen refers to them.
+- Tests: 7 new availability tests and 3 special request tests.
+
+## Part 7: Real APIs (done)
+
+### Built
+- `services/weatherService.js` calls OpenWeatherMap from the server only, returns temperature, condition, description, icon and humidity, and caches each destination for 30 minutes in memory. `GET /destinations/:slug/weather` uses it. A missing key or a failed call returns 503 "Weather is not available right now". The destination page then shows "Weather unavailable".
+- Destination has `location { lat, lng }`, validated, set from the admin destination form, and seeded with real coordinates for all 7 destinations.
+- Leaflet map with OpenStreetMap tiles on the destination and package pages (react-leaflet, no key). The default marker icon is imported through Vite so it shows after the build.
+- Helmet CSP lists the OpenStreetMap tile servers, Unsplash, OpenWeatherMap icons, Razorpay and Fontshare.
+- Seed fetches Unsplash photos for each destination and package (search by destination and type) when the key is set, and keeps the local photos otherwise or when Unsplash fails.
+
+### Tests
+`npm test` in `server`: weather route (success, cache, cache expiry, API refusal, network failure, missing key, 404 cases) and coordinates in responses and validation.
+
+### Checks
+Destination and package pages at 1440, 820 and 390 px: one H1, unique titles, no overflow, no console errors. The map shows with its marker and the weather card shows its fallback note.
+
+### Done when
+Weather and map show on destination pages: the map shows, and the weather card shows once OPENWEATHER_API_KEY is set (until then the fallback note). Seeded photos load from `/images` until UNSPLASH_ACCESS_KEY is set.
+
+### Needs Ghanishtha
+- RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (server) and VITE_RAZORPAY_KEY_ID (client). The real test-mode payment run has not been done.
+- OPENWEATHER_API_KEY for live weather.
+- UNSPLASH_ACCESS_KEY, then run `npm run seed` to swap in Unsplash photos. Photographer credit is not stored.
