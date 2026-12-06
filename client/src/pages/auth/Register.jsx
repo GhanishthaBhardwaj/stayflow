@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/client';
-import { homePathFor } from '../../routes/paths';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 
