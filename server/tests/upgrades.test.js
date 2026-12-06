@@ -203,3 +203,65 @@ describe('revenue stats', () => {
     expect(pub.body.data).toMatchObject({ packages: 1, destinations: 1, providers: 1 });
   });
 });
+
+describe('date filter on the packages list', () => {
+  it('hides packages that are full for the dates and keeps the rest', async () => {
+    const other = await Package.create({
+      title: 'Garden room', type: 'stay', priceUnit: 'per night', price: 3000, capacity: 2,
+      description: 'A quiet garden room near the old city market.', provider: host._id, destination: destination._id, status: 'published',
+    });
+    const traveller = await User.create({ name: 'Asha', email: 'a@example.com', password: 'password123', role: 'traveller' });
+    await Booking.create({
+      bookingRef: 'SF-2026-000020', startDate: new Date(`${iso(10)}T00:00:00.000Z`), endDate: new Date(`${iso(13)}T00:00:00.000Z`), guests: 4,
+      unitPrice: 8400, totalAmount: 25200, status: 'confirmed', traveller: traveller._id, package: villa._id, provider: host._id,
+    });
+    const titles = (q) => request(app).get('/api/packages').query(q).then((r) => r.body.data.packages.map((p) => p.title));
+    expect(await titles({ startDate: iso(11), endDate: iso(12) })).toEqual([other.title]);
+    expect((await titles({ startDate: iso(20), endDate: iso(22) })).sort()).toEqual(['Garden room', 'Lakeside haveli suite']);
+    expect(await titles({ startDate: iso(13), endDate: iso(15) })).toHaveLength(2);
+    expect((await request(app).get('/api/packages').query({ startDate: iso(12), endDate: iso(10) })).status).toBe(400);
+  });
+});
+
+describe('instant booking and free cancellation', () => {
+  let count = 0;
+  const setup = async (flags) => {
+    await Package.updateOne({ _id: villa._id }, { $set: flags });
+    count += 1;
+    const cookie = await loginAs('traveller', { email: `guest${count}@example.com` });
+    const created = await request(app).post('/api/bookings').set('Cookie', cookie)
+      .send({ package: villa._id.toString(), startDate: iso(10), endDate: iso(12), guests: 2 });
+    return { cookie, id: created.body.data.booking._id };
+  };
+  const payMock = (cookie, bookingId) => request(app).post('/api/payments/verify').set('Cookie', cookie).send({ bookingId, mock: true });
+  let saved;
+  beforeEach(() => {
+    saved = { ...env.razorpay };
+    env.razorpay.keyId = undefined;
+  });
+  afterEach(() => Object.assign(env.razorpay, saved));
+
+  it('confirms the booking by system once an instant booking is paid', async () => {
+    const { cookie, id } = await setup({ instantBooking: true });
+    const res = await payMock(cookie, id);
+    expect(res.body.data.booking.status).toBe('confirmed');
+    expect(res.body.data.booking.statusHistory.map((h) => [h.status, Boolean(h.bySystem)])).toEqual([['pending', false], ['confirmed', true]]);
+  });
+
+  it('leaves a normal booking pending after payment', async () => {
+    const { cookie, id } = await setup({ instantBooking: false });
+    expect((await payMock(cookie, id)).body.data.booking.status).toBe('pending');
+  });
+
+  it('refunds a paid cancel only when the package has free cancellation', async () => {
+    const free = await setup({ freeCancellation: true });
+    await payMock(free.cookie, free.id);
+    const refunded = await request(app).patch(`/api/bookings/${free.id}/cancel`).set('Cookie', free.cookie).send({});
+    expect(refunded.body.data.booking).toMatchObject({ status: 'cancelled', paymentStatus: 'refunded' });
+
+    const strict = await setup({ freeCancellation: false });
+    await payMock(strict.cookie, strict.id);
+    const kept = await request(app).patch(`/api/bookings/${strict.id}/cancel`).set('Cookie', strict.cookie).send({});
+    expect(kept.body.data.booking).toMatchObject({ status: 'cancelled', paymentStatus: 'paid' });
+  });
+});

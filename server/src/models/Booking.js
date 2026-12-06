@@ -28,6 +28,7 @@ const bookingSchema = new mongoose.Schema(
       {
         status: { type: String, required: true },
         by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        bySystem: { type: Boolean, default: false },
         at: { type: Date, default: Date.now },
       },
     ],

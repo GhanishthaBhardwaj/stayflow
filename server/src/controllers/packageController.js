@@ -63,6 +63,12 @@ const list = asyncHandler(async (req, res) => {
     if (maxPrice) filter.price.$lte = Number(maxPrice);
   }
   if (guests) filter.capacity = { $gte: Number(guests) };
+  if (req.query.startDate || req.query.endDate) {
+    const startDate = new Date(req.query.startDate);
+    const endDate = new Date(req.query.endDate || req.query.startDate);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate < startDate) throw new ApiError(400, 'Pick a valid start and end date');
+    filter._id = { $nin: await bookingService.unavailablePackageIds(startDate, endDate, Number(guests) || 1) };
+  }
   if (minRating) filter.avgRating = { $gte: Number(minRating) };
   if (req.query.amenities) filter.amenities = { $all: String(req.query.amenities).split(',').map((a) => new RegExp(`^${escapeRegex(a.trim())}$`, 'i')) };
   if (req.query.instantBooking === 'true') filter.instantBooking = true;

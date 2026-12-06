@@ -101,7 +101,7 @@ export default function BookingWidget({ pkg, onDates }) {
       )}
       {!quote && ready && couponError && <p role="alert" className="text-[13px] text-no">{couponError}</p>}
       <Button className="w-full min-h-[54px] text-base" onClick={request} disabled={(Boolean(start) && !ready) || blocked}>Request to book</Button>
-      <p className="text-[13px] text-mut text-center">{pkg.freeCancellation ? 'Free cancellation before the start date. ' : ''}You won&apos;t be charged yet.</p>
+      <p className="text-[13px] text-mut text-center">{pkg.freeCancellation ? 'Free cancellation: you get a refund if you cancel before the start date.' : 'No refund if you cancel. You can still cancel before the start date.'}{pkg.instantBooking ? ' Confirmed as soon as you pay.' : ''}</p>
     </div>
   );
 }

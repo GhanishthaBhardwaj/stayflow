@@ -1,5 +1,6 @@
 const Booking = require('../models/Booking');
 const paymentService = require('../services/paymentService');
+const bookingService = require('../services/bookingService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -39,6 +40,7 @@ const verify = asyncHandler(async (req, res) => {
     booking.paymentStatus = 'paid';
     booking.razorpayPaymentId = `mock_pay_${booking.bookingRef}`;
     await booking.save();
+    await bookingService.autoConfirm(booking);
     return res.json({ success: true, message: 'Payment received', data: { booking } });
   }
 
@@ -52,6 +54,7 @@ const verify = asyncHandler(async (req, res) => {
   booking.paymentStatus = 'paid';
   booking.razorpayPaymentId = paymentId;
   await booking.save();
+  await bookingService.autoConfirm(booking);
   res.json({ success: true, message: 'Payment received', data: { booking } });
 });
 

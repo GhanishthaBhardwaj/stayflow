@@ -52,6 +52,8 @@ export default function Packages() {
   const maxPrice = Number(params.get('maxPrice')) || MAX;
   const minRating = params.get('minRating') || '';
   const guests = params.get('guests') || '';
+  const startDate = params.get('startDate') || '';
+  const endDate = params.get('endDate') || '';
   const amenities = params.get('amenities') ? params.get('amenities').split(',') : [];
   const instant = params.get('instantBooking') === 'true';
   const free = params.get('freeCancellation') === 'true';
@@ -75,6 +77,8 @@ export default function Packages() {
         maxPrice: params.get('maxPrice') || undefined,
         minRating: minRating || undefined,
         guests: guests || undefined,
+        startDate: startDate || undefined,
+        endDate: startDate ? endDate || startDate : undefined,
         amenities: amenities.length ? amenities.join(',') : undefined,
         instantBooking: instant ? 'true' : undefined,
         freeCancellation: free ? 'true' : undefined,
@@ -107,6 +111,7 @@ export default function Packages() {
     type && { label: typePlural[type], clear: { type: '' } },
     (params.get('minPrice') || params.get('maxPrice')) && { label: `${formatPrice(minPrice)} to ${maxPrice < MAX ? formatPrice(maxPrice) : `${formatPrice(MAX)}+`}`, clear: { minPrice: '', maxPrice: '' } },
     guests && { label: `${guests} guests`, clear: { guests: '' } },
+    startDate && { label: `${startDate}${endDate && endDate !== startDate ? ` to ${endDate}` : ''}`, clear: { startDate: '', endDate: '' } },
     ...amenities.map((a) => ({ label: a, clear: { amenities: amenities.filter((x) => x !== a).join(',') } })),
     minRating && { label: `${minRating}+ rating`, clear: { minRating: '' } },
     instant && { label: 'Instant booking', clear: { instantBooking: '' } },
@@ -137,6 +142,10 @@ export default function Packages() {
           <Chip active={!type} onClick={() => update({ type: '' })}>All</Chip>
           {Object.entries(typePlural).map(([value, label]) => <Chip key={value} active={type === value} onClick={() => update({ type: type === value ? '' : value })}>{label}</Chip>)}
         </div>
+      </Group>
+      <Group title="Dates">
+        <input type="date" aria-label="From date" value={startDate} onChange={(e) => update({ startDate: e.target.value, endDate: endDate && endDate < e.target.value ? '' : endDate })} className="w-full border border-line rounded-xl px-3.5 py-3 text-sm bg-field" />
+        <input type="date" aria-label="To date" min={startDate} value={endDate} onChange={(e) => update({ endDate: e.target.value })} className="w-full border border-line rounded-xl px-3.5 py-3 text-sm bg-field" />
       </Group>
       <Group title="Guests">
         <input type="number" min="1" aria-label="Guests" placeholder="Any" value={guests} onChange={(e) => update({ guests: e.target.value && Number(e.target.value) > 0 ? String(parseInt(e.target.value, 10)) : '' })} className="w-full border border-line rounded-xl px-3.5 py-3 text-sm bg-field" />

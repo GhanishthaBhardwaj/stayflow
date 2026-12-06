@@ -24,6 +24,8 @@ function Hero({ stats }) {
   const navigate = useNavigate();
   const [where, setWhere] = useState('');
   const [guests, setGuests] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [base] = useState(() => (sessionStorage.getItem('introSeen') ? 0 : 2.4));
 
   const search = (e) => {
@@ -32,6 +34,10 @@ function Hero({ stats }) {
     if (where.trim()) params.set('search', where.trim());
     const count = parseInt(guests, 10);
     if (count > 0) params.set('guests', count);
+    if (from) {
+      params.set('startDate', from);
+      params.set('endDate', to && to >= from ? to : from);
+    }
     navigate(`/packages?${params.toString()}`);
   };
 
@@ -82,8 +88,11 @@ function Hero({ stats }) {
               <label className="flex-[2_1_220px] text-[13px] font-semibold">Destination
                 <input value={where} onChange={(e) => setWhere(e.target.value)} placeholder="Where are you going?" className={fieldClass} />
               </label>
-              <label className="flex-[1_1_170px] text-[13px] font-semibold">When
-                <input placeholder="Select dates" className={fieldClass} />
+              <label className="flex-[2_1_280px] text-[13px] font-semibold">When
+                <span className="flex gap-2">
+                  <input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} className={fieldClass} />
+                  <input type="date" aria-label="To date" min={from} value={to} onChange={(e) => setTo(e.target.value)} className={fieldClass} />
+                </span>
               </label>
               <label className="flex-[1_1_170px] text-[13px] font-semibold">Guests
                 <input value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="2 adults" className={fieldClass} />

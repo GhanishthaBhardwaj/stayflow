@@ -311,7 +311,8 @@ describe('PATCH /api/bookings/:id/cancel', () => {
     expect(res.body.data.booking.statusHistory.map((h) => h.status)).toEqual(['pending', 'cancelled']);
   });
 
-  it('refunds a paid and confirmed booking when it is cancelled', async () => {
+  it('refunds a paid and confirmed booking when the package has free cancellation', async () => {
+    await Package.updateOne({ _id: villa._id }, { $set: { freeCancellation: true } });
     const cookie = await traveller();
     const created = await book(cookie);
     await payAndSet(created.body.data.booking._id, { status: 'confirmed' });

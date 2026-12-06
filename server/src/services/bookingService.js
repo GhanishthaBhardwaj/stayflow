@@ -84,6 +84,30 @@ const guestsTaken = async (pkg, startDate, endDate) => {
   return taken ? taken.guests : 0;
 };
 
+const autoConfirm = async (booking) => {
+  if (booking.status !== 'pending' || booking.paymentStatus !== 'paid') return booking;
+  const pkg = await Package.findById(booking.package, 'instantBooking');
+  if (!pkg || !pkg.instantBooking) return booking;
+  booking.status = 'confirmed';
+  booking.statusHistory.push({ status: 'confirmed', bySystem: true });
+  await booking.save();
+  return booking;
+};
+
+const unavailablePackageIds = async (startDate, endDate, guests) => {
+  const bookings = await Booking.find(
+    { status: { $in: ACTIVE }, startDate: { $lte: endDate }, endDate: { $gte: startDate } },
+    'package guests startDate endDate'
+  ).populate('package', 'type capacity');
+  const taken = {};
+  bookings.forEach((b) => {
+    if (!b.package) return;
+    const clash = b.package.type === 'stay' ? b.startDate < endDate && b.endDate > startDate : true;
+    if (clash) taken[b.package._id] = { capacity: b.package.capacity, guests: (taken[b.package._id]?.guests || 0) + b.guests };
+  });
+  return Object.keys(taken).filter((id) => taken[id].guests + guests > taken[id].capacity);
+};
+
 const checkAvailability = async (pkg, { startDate, endDate, guests }) => {
   try {
     checkDates(pkg, startDate, endDate);
@@ -172,15 +196,16 @@ const changeStatus = async (booking, user, { status, reason }) => {
 };
 
 const cancelBooking = async (booking, user, reason) => {
+  const pkg = await Package.findById(booking.package, 'freeCancellation');
   if (!ACTIVE.includes(booking.status)) throw new ApiError(400, 'Invalid status change');
   if (startOfToday() >= booking.startDate) {
     throw new ApiError(400, 'A booking can be cancelled only before its start date');
   }
   if (reason) booking.cancelReason = reason;
-  refundIfPaid(booking);
+  if (pkg && pkg.freeCancellation) refundIfPaid(booking);
   setStatus(booking, 'cancelled', user._id);
   await booking.save();
   return booking;
 };
 
-module.exports = { createBooking, changeStatus, cancelBooking, checkAvailability, quoteFor, bookedDates };
+module.exports = { createBooking, changeStatus, cancelBooking, checkAvailability, quoteFor, bookedDates, autoConfirm, unavailablePackageIds };

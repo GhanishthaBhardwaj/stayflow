@@ -9,7 +9,7 @@ const { revenueByMonth, statusCounts } = require('../utils/analytics');
 
 const populate = (query) =>
   query
-    .populate({ path: 'package', select: 'title type imageUrls priceUnit destination', populate: { path: 'destination', select: 'name slug state' } })
+    .populate({ path: 'package', select: 'title type imageUrls priceUnit destination freeCancellation', populate: { path: 'destination', select: 'name slug state' } })
     .populate('traveller', 'name email phone')
     .populate('provider', 'name');
 

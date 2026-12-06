@@ -44,7 +44,7 @@ export default function BookingDetail() {
     setBusy(true);
     try {
       await cancelBooking(booking._id);
-      toast.success(booking.paymentStatus === 'paid' ? 'Booking cancelled. Your payment will be refunded' : 'Booking cancelled');
+      toast.success(booking.paymentStatus === 'paid' && booking.package.freeCancellation ? 'Booking cancelled. Your payment will be refunded' : 'Booking cancelled');
       reload();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -80,7 +80,7 @@ export default function BookingDetail() {
             <ol className="grid gap-3 text-sm">
               {booking.statusHistory.map((h) => (
                 <li key={h._id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-3"><Badge tone={statusTone[h.status]}>{capitalise(h.status)}</Badge><span className="text-mut">by {h.by?.name || 'StayFlow'}</span></span>
+                  <span className="flex items-center gap-3"><Badge tone={statusTone[h.status]}>{capitalise(h.status)}</Badge><span className="text-mut">by {h.bySystem ? 'system' : h.by?.name || 'StayFlow'}</span></span>
                   <span className="text-mut">{format(new Date(h.at), 'd MMM yyyy, h:mm a')}</span>
                 </li>
               ))}
@@ -101,7 +101,7 @@ export default function BookingDetail() {
       <Modal
         open={confirming}
         title="Cancel this booking?"
-        message={`${booking.bookingRef} will be cancelled.${booking.paymentStatus === 'paid' ? ' Your test payment is marked as refunded.' : ''} This cannot be undone.`}
+        message={`${booking.bookingRef} will be cancelled.${booking.paymentStatus === 'paid' ? (booking.package.freeCancellation ? ' Your test payment is marked as refunded.' : ' This package has no free cancellation, so there is no refund.') : ''} This cannot be undone.`}
         confirmText="Cancel booking"
         loading={busy}
         onConfirm={confirmCancel}

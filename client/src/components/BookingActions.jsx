@@ -19,7 +19,7 @@ export default function BookingActions({ booking, onChanged }) {
     setBusy(true);
     try {
       await cancelBooking(booking._id);
-      toast.success(booking.paymentStatus === 'paid' ? 'Booking cancelled. Your payment will be refunded' : 'Booking cancelled');
+      toast.success(booking.paymentStatus === 'paid' && booking.package.freeCancellation ? 'Booking cancelled. Your payment will be refunded' : 'Booking cancelled');
       onChanged();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -39,7 +39,7 @@ export default function BookingActions({ booking, onChanged }) {
       <Modal
         open={confirming}
         title="Cancel this booking?"
-        message={`${booking.bookingRef} will be cancelled.${booking.paymentStatus === 'paid' ? ' Your test payment is marked as refunded.' : ''} This cannot be undone.`}
+        message={`${booking.bookingRef} will be cancelled.${booking.paymentStatus === 'paid' ? (booking.package.freeCancellation ? ' Your test payment is marked as refunded.' : ' This package has no free cancellation, so there is no refund.') : ''} This cannot be undone.`}
         confirmText="Cancel booking"
         loading={busy}
         onConfirm={confirmCancel}

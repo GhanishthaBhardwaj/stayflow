@@ -117,6 +117,7 @@ export default function Checkout() {
         >
           <CouponField applied={quote?.couponCode} error={couponError} onApply={setCoupon} onRemove={() => setCoupon('')} />
           {quote && <PriceRows label={unitText} q={quote} />}
+          <p className="text-[13px] text-mut">{pkg.freeCancellation ? 'Free cancellation: you get a refund if you cancel before the start date.' : 'No refund if you cancel. You can still cancel before the start date.'}</p>
         </BookingSummary>
       </aside>
     </div>
