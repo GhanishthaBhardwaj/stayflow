@@ -1,6 +1,6 @@
 const express = require('express');
 const booking = require('../controllers/bookingController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, requireVerified } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const {
   createBookingSchema,
@@ -11,7 +11,7 @@ const {
 
 const router = express.Router();
 
-router.post('/', protect, authorize('traveller'), validate(createBookingSchema), booking.create);
+router.post('/', protect, authorize('traveller'), requireVerified, validate(createBookingSchema), booking.create);
 router.get('/mine', protect, authorize('traveller'), validate(listBookingsSchema), booking.mine);
 router.get('/provider', protect, authorize('provider'), validate(listBookingsSchema), booking.forProvider);
 router.get('/provider/stats', protect, authorize('provider'), booking.providerStats);

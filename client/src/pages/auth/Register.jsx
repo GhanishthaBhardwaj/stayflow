@@ -25,8 +25,8 @@ export default function Register() {
     setLoading(true);
     try {
       const user = await signup(values);
-      toast.success('Account created');
-      navigate(homePathFor(user.role), { replace: true });
+      toast.success('Account created. Check your email for the code');
+      navigate('/verify-email', { replace: true });
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {

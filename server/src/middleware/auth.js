@@ -37,4 +37,9 @@ const authorize = (...roles) => (req, res, next) => {
   next();
 };
 
-module.exports = { protect, optionalAuth, authorize };
+const requireVerified = (req, res, next) => {
+  if (!req.user.emailVerified) return next(new ApiError(403, 'Please verify your email before booking'));
+  next();
+};
+
+module.exports = { protect, optionalAuth, authorize, requireVerified };

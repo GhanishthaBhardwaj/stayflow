@@ -33,6 +33,9 @@ export default function DashboardLayout() {
             <Sidebar onNavigate={() => setOpen(false)} />
           </div>
         )}
+        {user.emailVerified === false && (
+          <p className="px-5 min-[901px]:px-11 py-3 bg-wab text-wa text-sm font-semibold">Verify your email to book. <Link to="/verify-email" className="underline">Enter your code</Link></p>
+        )}
         <main key={location.pathname} ref={mainRef} className="page px-5 py-6 min-[901px]:px-11 min-[901px]:py-9">
           <Outlet />
         </main>

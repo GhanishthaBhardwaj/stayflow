@@ -9,6 +9,7 @@ import PublicLayout from '../components/layout/PublicLayout';
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
 import ForgotPassword from '../pages/auth/ForgotPassword';
+import VerifyEmail from '../pages/auth/VerifyEmail';
 import ResetPassword from '../pages/auth/ResetPassword';
 import TravellerDashboard from '../pages/traveller/Dashboard';
 import PartnerDashboard from '../pages/partner/Dashboard';
@@ -45,7 +46,7 @@ import Spinner from '../components/ui/Spinner';
 function GuestOnly({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <Spinner />;
-  return user ? <Navigate to={homePathFor(user.role)} replace /> : children;
+  return user ? <Navigate to={user.emailVerified === false ? '/verify-email' : homePathFor(user.role)} replace /> : children;
 }
 
 export default function AppRoutes() {
@@ -59,6 +60,9 @@ export default function AppRoutes() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/verify-email" element={<VerifyEmail />} />
+        </Route>
         <Route element={<RoleRoute roles={['traveller']} />}>
           <Route element={<CheckoutLayout />}>
             <Route path="/packages/:id/book" element={<Checkout />} />

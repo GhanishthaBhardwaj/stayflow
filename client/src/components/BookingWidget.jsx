@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { checkAvailability, getQuote } from '../api/packages';
 import { getErrorMessage } from '../api/client';
@@ -13,6 +14,7 @@ const fieldClass = 'block w-full mt-1.5 border border-line rounded-xl px-3.5 py-
 
 export default function BookingWidget({ pkg, onDates }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const today = toInputDate(new Date());
   const isStay = pkg.type === 'stay';
   const [start, setStart] = useState('');
@@ -62,6 +64,11 @@ export default function BookingWidget({ pkg, onDates }) {
   };
 
   const request = () => {
+    if (user && user.emailVerified === false) {
+      toast.error('Verify your email before booking');
+      navigate('/verify-email');
+      return;
+    }
     if (!start || (isStay && !end)) {
       toast.error(isStay ? 'Pick your check in and check out dates' : 'Pick a date');
       return;

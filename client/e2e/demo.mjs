@@ -139,8 +139,11 @@ const run = async () => {
   await traveller.getByLabel('Email').fill(email);
   await traveller.getByLabel('Password').fill('password123');
   await traveller.getByRole('button', { name: /create account|sign up|register/i }).click();
+  await traveller.waitForURL((url) => url.pathname === '/verify-email');
+  await db.collection('users').updateOne({ email }, { $set: { emailVerified: true } });
+  await traveller.goto(`${WEB}/traveller`);
   await traveller.waitForURL((url) => url.pathname.startsWith('/traveller'));
-  step('traveller registered');
+  step('traveller registered and verified');
 
   await traveller.goto(`${WEB}/traveller/trips/new`);
   await traveller.getByLabel('Trip name').fill(`Kutch in winter ${stamp}`);
