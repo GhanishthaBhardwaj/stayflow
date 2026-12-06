@@ -19,41 +19,55 @@ const accounts = [
   { name: 'Neha Iyer', email: 'traveller3@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
 ];
 
+const photoTerms = { stay: 'hotel', tour: 'travel', activity: 'adventure' };
+const searches = new Map();
+
+const searchPhotos = async (query) => {
+  if (!process.env.UNSPLASH_ACCESS_KEY) return [];
+  if (!searches.has(query)) {
+    const url = `https://api.unsplash.com/search/photos?per_page=12&orientation=landscape&query=${encodeURIComponent(query)}`;
+    const response = await fetch(url, { headers: { Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }).catch(() => null);
+    const body = response && response.ok ? await response.json() : { results: [] };
+    searches.set(query, body.results.map((photo) => photo.urls.regular));
+  }
+  return searches.get(query);
+};
+
 const img = (...names) => names.map((n) => `/images/${n}.jpg`);
 
 const destinations = [
   {
-    name: 'Goa', state: 'Goa', category: 'beach', bestTimeToVisit: 'November to February',
+    name: 'Goa', location: { lat: 15.4989, lng: 73.8278 }, state: 'Goa', category: 'beach', bestTimeToVisit: 'November to February',
     description: 'Long beaches from Candolim to Palolem, Portuguese lanes in Panaji and beach shacks that serve fresh seafood until late.',
     imageUrls: img('goa', 'lifeguard'),
   },
   {
-    name: 'Manali', state: 'Himachal Pradesh', category: 'mountain', bestTimeToVisit: 'October to June',
+    name: 'Manali', location: { lat: 32.2432, lng: 77.1892 }, state: 'Himachal Pradesh', category: 'mountain', bestTimeToVisit: 'October to June',
     description: 'A river valley town below the Rohtang pass. Pine forests, snow in winter, and Solang valley for paragliding in summer.',
     imageUrls: img('manali', 'river'),
   },
   {
-    name: 'Ladakh', state: 'Ladakh', category: 'adventure', bestTimeToVisit: 'May to September',
+    name: 'Ladakh', location: { lat: 34.1526, lng: 77.5771 }, state: 'Ladakh', category: 'adventure', bestTimeToVisit: 'May to September',
     description: 'High desert, monasteries and some of the highest motorable roads in the world. The passes open from late May.',
     imageUrls: img('ladakh'),
   },
   {
-    name: 'Jaipur', state: 'Rajasthan', category: 'heritage', bestTimeToVisit: 'October to March',
+    name: 'Jaipur', location: { lat: 26.9124, lng: 75.7873 }, state: 'Rajasthan', category: 'heritage', bestTimeToVisit: 'October to March',
     description: 'The pink city. Hawa Mahal, Amber Fort, bazaars for block prints and jewellery, and dal baati in every lane.',
     imageUrls: img('jaipur'),
   },
   {
-    name: 'Udaipur', state: 'Rajasthan', category: 'heritage', bestTimeToVisit: 'September to March',
+    name: 'Udaipur', location: { lat: 24.5854, lng: 73.7125 }, state: 'Rajasthan', category: 'heritage', bestTimeToVisit: 'September to March',
     description: 'City of lakes. The City Palace rises above Lake Pichola, with havelis, boat rides and rooftop dinners at sunset.',
     imageUrls: img('udaipur', 'udaipur-lakes'),
   },
   {
-    name: 'Rishikesh', state: 'Uttarakhand', category: 'adventure', bestTimeToVisit: 'September to June',
+    name: 'Rishikesh', location: { lat: 30.0869, lng: 78.2676 }, state: 'Uttarakhand', category: 'adventure', bestTimeToVisit: 'September to June',
     description: 'Rafting on the Ganga, riverside camps, yoga ashrams and the evening aarti at Triveni Ghat.',
     imageUrls: img('river'),
   },
   {
-    name: 'Kochi', state: 'Kerala', category: 'city', bestTimeToVisit: 'October to March',
+    name: 'Kochi', location: { lat: 9.9312, lng: 76.2673 }, state: 'Kerala', category: 'city', bestTimeToVisit: 'October to March',
     description: 'A port city with Chinese fishing nets, Fort Kochi cafes and the starting point for houseboats on the Alleppey backwaters.',
     imageUrls: img('kerala', 'backwaters'),
   },
@@ -224,20 +238,33 @@ const seed = async () => {
   }
 
   const created = {};
+  let photosFound = 0;
   for (const item of destinations) {
     const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    created[item.name] = await Destination.create({ ...item, slug, createdBy: users['admin@stayflow.com']._id });
+    const photos = (await searchPhotos(`${item.name} ${item.state} India`)).slice(0, 3);
+    if (photos.length) photosFound += 1;
+    created[item.name] = await Destination.create({ ...item, imageUrls: photos.length ? photos : item.imageUrls, slug, createdBy: users['admin@stayflow.com']._id });
   }
 
+  const groupCount = {};
+
   for (const { owner, destination, ...item } of packages) {
+    const group = `${destination} ${item.type}`;
+    const position = groupCount[group] || 0;
+    groupCount[group] = position + 1;
+    const pool = await searchPhotos(`${destination} ${photoTerms[item.type]}`);
+    const photos = pool.slice(position * 3, position * 3 + 3);
+    if (photos.length) photosFound += 1;
     await Package.create({
       ...item,
+      imageUrls: photos.length ? photos : item.imageUrls,
       priceUnit: item.type === 'stay' ? 'per night' : 'per person',
       provider: users[owner]._id,
       destination: created[destination]._id,
     });
   }
   console.log(`Created ${destinations.length} destinations and ${packages.length} packages`);
+  console.log(process.env.UNSPLASH_ACCESS_KEY ? `Unsplash photos used for ${photosFound} items` : 'UNSPLASH_ACCESS_KEY not set, kept the local photos');
 
   for (const { destination, startOffset, endOffset, items, ...fields } of trips) {
     const trip = await Trip.create({

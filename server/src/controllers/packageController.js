@@ -91,7 +91,7 @@ const mine = asyncHandler(async (req, res) => {
 
 const getOne = asyncHandler(async (req, res) => {
   const pkg = await Package.findById(req.params.id)
-    .populate('destination', 'name slug state bestTimeToVisit')
+    .populate('destination', 'name slug state bestTimeToVisit location')
     .populate('provider', 'name isActive');
   if (!pkg) throw new ApiError(404, 'Package not found');
 

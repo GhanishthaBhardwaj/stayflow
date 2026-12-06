@@ -52,6 +52,9 @@ export default function DestinationForm() {
       imageUrls: lines(values.imageUrls || ''),
       isActive: Boolean(values.isActive),
     };
+    if (values.lat !== '' && values.lng !== '' && values.lat != null && values.lng != null) {
+      body.location = { lat: Number(values.lat), lng: Number(values.lng) };
+    }
     try {
       if (editing) {
         await updateDestination(existing.data.destination._id, body);
@@ -88,6 +91,10 @@ export default function DestinationForm() {
         </div>
         <Input label="Best time to visit" error={errors.bestTimeToVisit?.message} {...register('bestTimeToVisit', { required: 'Best time to visit is required' })} />
         <Textarea label="Description" error={errors.description?.message} {...register('description', { required: 'Description is required', minLength: { value: 20, message: 'Description must be at least 20 characters' } })} />
+        <div className="grid gap-4 min-[560px]:grid-cols-2">
+          <Input label="Latitude" type="number" step="any" placeholder="15.4989" {...register('lat')} />
+          <Input label="Longitude" type="number" step="any" placeholder="73.8278" {...register('lng')} />
+        </div>
         <Textarea label="Image URLs (one per line)" rows={3} {...register('imageUrls')} />
         {editing && (
           <label className="flex items-center gap-2.5 text-sm">
