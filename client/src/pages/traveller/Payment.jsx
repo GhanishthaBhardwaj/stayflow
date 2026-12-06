@@ -107,7 +107,7 @@ export default function Payment() {
   return (
     <div className="wrap pt-11 pb-24 flex flex-wrap gap-14">
       <div className="flex-[1_1_540px] min-w-0">
-        <Link to={`/packages/${pkg._id}`} className="text-[13px] text-mut">← Back to {isStay ? 'stay' : 'package'}</Link>
+        <Link to={`/packages/${pkg._id}`} className="tap text-[13px] text-mut">← Back to {isStay ? 'stay' : 'package'}</Link>
         <h1 className="serif text-[clamp(32px,4vw,40px)] leading-[1.08] mt-3.5 mb-8">Confirm and pay</h1>
 
         <h2 className="serif text-[22px] mb-4">Your booking</h2>

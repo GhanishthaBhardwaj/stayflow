@@ -72,7 +72,7 @@ export default function TripForm() {
 
   return (
     <div className="max-w-[680px]">
-      <Link to={backTo} className="text-[13px] text-mut">← Back</Link>
+      <Link to={backTo} className="tap text-[13px] text-mut">← Back</Link>
       <h1 className="serif text-[34px] leading-[1.15] mt-3.5 mb-8">{editing ? 'Edit trip' : 'Plan a new trip'}</h1>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="card p-6 grid gap-4">
         <Input label="Trip name" placeholder="Goa Beach Escape" error={errors.title?.message} {...register('title', { required: 'Trip name is required', minLength: { value: 3, message: 'Trip name must be at least 3 characters' } })} />

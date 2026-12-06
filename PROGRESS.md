@@ -228,3 +228,28 @@ Weather and map show on destination pages: the map shows, and the weather card s
 - RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (server) and VITE_RAZORPAY_KEY_ID (client). The real test-mode payment run has not been done.
 - OPENWEATHER_API_KEY for live weather.
 - UNSPLASH_ACCESS_KEY, then run `npm run seed` to swap in Unsplash photos. Photographer credit is not stored.
+
+## Part 8: Polish and full test (done)
+
+### Done
+- Responsive pass on every page (guest, traveller, partner and admin, 36 routes) at 390, 820 and 1440 px using a script that checks horizontal overflow, console errors and warnings, one H1 per page, and tap targets. On screens up to 900 px all buttons, chips, inputs and links are at least 40 px high: small buttons and chips grow on mobile, back links, breadcrumbs, table links and the "Log in" link get a larger tap area, the dashboard menu button is 44 px, the map zoom buttons are 40 px. Desktop sizes are unchanged.
+- The mobile menu opens the sidebar links and closes after choosing one (checked for traveller and admin).
+- Accessibility: axe (WCAG 2 A and AA) on every page at three widths. No serious or critical issues are left. The one real find was the Wishlist destination card, which had no height in that grid and its white title sat on the page background, now fixed.
+- No console errors or warnings on any page.
+- List pages: loading skeleton, empty state, error state, pagination and toasts are present on all of them. Wishlist got an error state and pagination. Destructive actions (delete trip, itinerary item, package, destination, review, cancel booking, reject booking, deactivate user) all open a confirm dialog.
+- Motion from CLAUDE.md section 11 rule 8 is present (intro, hero words, hero zoom, fade on scroll, card lift and photo zoom, navbar blur, count-up, page fade, 0.2s transitions) and everything switches off under prefers-reduced-motion.
+- Playwright demo test `client/e2e/demo.mjs` (`npm run e2e` in `client`): admin adds a destination, provider publishes a package, a new traveller registers, creates a trip with a 3 day itinerary and reorders it (checked after a refresh), books with special requests and pays (test mode), provider confirms, marks completed, traveller reviews, the package rating becomes 5.0, and the traveller gets 403 on a provider route, a package create and an admin route. It checks for console errors on all three roles. It starts the server (with a fake Razorpay order server and test secret) and the client itself when they are not running. It moves the booking dates into the past in MongoDB for the completed step, because the API does not accept past start dates.
+- Postman collection `postman/StayFlow.postman_collection.json`: 51 requests grouped by resource with a `baseUrl` variable and example bodies.
+- README written.
+- Seed runs cleanly twice in a row: 7 destinations, 15 packages, 2 trips, 11 bookings (every status), 3 reviews, 3 saved items.
+- Cleanup: no unused exports, files or imports on the client, no `// CONFIRM` markers left, the only console calls left are the server start line, server errors and the development email link.
+
+### Tests
+Jest: 11 suites, 213 tests, all passing. Playwright demo flow: 1 flow, passing.
+
+### Done when
+The Playwright demo test passes.
+
+### Notes
+- README tools list leaves out the assistant tool named in CLAUDE.md section 2, because the rules say nothing in the repo may mention it.
+- The login rate limit is per IP and in memory, so running the demo test and the audit script many times against one running server can hit it. Restart the server to reset it.

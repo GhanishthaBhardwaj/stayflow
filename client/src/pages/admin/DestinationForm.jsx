@@ -76,7 +76,7 @@ export default function DestinationForm() {
 
   return (
     <div className="max-w-[760px]">
-      <Link to="/admin/destinations" className="text-[13px] text-mut">← Back to destinations</Link>
+      <Link to="/admin/destinations" className="tap text-[13px] text-mut">← Back to destinations</Link>
       <h1 className="serif text-[34px] leading-[1.15] mt-3.5 mb-8">{editing ? 'Edit destination' : 'Add a destination'}</h1>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="card p-6 grid gap-4">
         <div className="grid gap-4 min-[560px]:grid-cols-2">
@@ -97,7 +97,7 @@ export default function DestinationForm() {
         </div>
         <Textarea label="Image URLs (one per line)" rows={3} {...register('imageUrls')} />
         {editing && (
-          <label className="flex items-center gap-2.5 text-sm">
+          <label className="flex items-center gap-2.5 text-sm min-h-10">
             <input type="checkbox" className="accent-ink" {...register('isActive')} />
             Visible to travellers
           </label>

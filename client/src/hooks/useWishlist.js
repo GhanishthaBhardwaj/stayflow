@@ -10,6 +10,8 @@ export default function useWishlist() {
   const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
   const isTraveller = user?.role === 'traveller';
 
   useEffect(() => {
@@ -19,10 +21,16 @@ export default function useWishlist() {
       return;
     }
     listWishlist()
-      .then((res) => setEntries(res.data.data.wishlist))
-      .catch(() => setEntries([]))
+      .then((res) => {
+        setError('');
+        setEntries(res.data.data.wishlist);
+      })
+      .catch((err) => {
+        setEntries([]);
+        setError(getErrorMessage(err));
+      })
       .finally(() => setLoaded(true));
-  }, [isTraveller]);
+  }, [isTraveller, tick]);
 
   const findEntry = (type, id) => entries.find((e) => e.itemType === type && e.item?._id === id);
 
@@ -56,5 +64,7 @@ export default function useWishlist() {
     return { saved: Boolean(findEntry(type, item._id)), onSave: () => toggle(type, item) };
   };
 
-  return { entries, loaded, heartProps, toggle };
+  const reload = () => setTick((t) => t + 1);
+
+  return { entries, loaded, error, reload, heartProps, toggle };
 }

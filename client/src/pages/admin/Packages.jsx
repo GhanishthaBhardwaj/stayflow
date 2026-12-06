@@ -81,7 +81,7 @@ export default function Packages() {
               {items.map((pkg) => (
                 <tr key={pkg._id} className="border-b border-line last:border-0">
                   <td className="px-[18px] py-4 min-w-[220px]">
-                    <Link to={`/packages/${pkg._id}`} className="font-bold">{pkg.title}</Link>
+                    <Link to={`/packages/${pkg._id}`} className="tap font-bold">{pkg.title}</Link>
                     <p className="text-[13px] text-mut">{typeLabel[pkg.type]} · {pkg.destination?.name}</p>
                   </td>
                   <td className="px-[18px] py-4 whitespace-nowrap">{pkg.provider?.name}</td>

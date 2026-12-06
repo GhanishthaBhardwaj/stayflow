@@ -38,7 +38,7 @@ export default function Login() {
         <Input label="Email" type="email" error={errors.email?.message} {...register('email', { required: 'Email is required' })} />
         <Input label="Password" type="password" error={errors.password?.message} {...register('password', { required: 'Password is required' })} />
       </div>
-      <Link to="/forgot-password" className="block text-[13px] text-mut mt-3 hover:text-ink">Forgot password?</Link>
+      <Link to="/forgot-password" className="tap block text-[13px] text-mut mt-1 hover:text-ink">Forgot password?</Link>
       <Button type="submit" loading={loading} className="w-full mt-7 min-h-[52px]">Log in</Button>
     </form>
   );

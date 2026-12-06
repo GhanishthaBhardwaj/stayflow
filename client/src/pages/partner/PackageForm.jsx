@@ -79,7 +79,7 @@ export default function PackageForm() {
 
   return (
     <div className="max-w-[760px]">
-      <Link to="/partner/packages" className="text-[13px] text-mut">← Back to my packages</Link>
+      <Link to="/partner/packages" className="tap text-[13px] text-mut">← Back to my packages</Link>
       <h1 className="serif text-[34px] leading-[1.15] mt-3.5 mb-8">{editing ? 'Edit package' : 'Add a package'}</h1>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="card p-6 grid gap-4">
         <Input label="Title" error={errors.title?.message} {...register('title', { required: 'Title is required', minLength: { value: 3, message: 'Title must be at least 3 characters' } })} />

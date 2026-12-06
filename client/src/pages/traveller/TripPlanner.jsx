@@ -173,8 +173,8 @@ export default function TripPlanner() {
                     {(item.location || item.notes) && <p className="text-[13px] text-mut">{[item.location, item.notes].filter(Boolean).join(' · ')}</p>}
                   </div>
                   <div className="flex gap-1.5">
-                    <Button variant="outline" small aria-label="Move up" className="w-9 !px-0" disabled={busy || i === 0} onClick={() => move(item, 'up')}>↑</Button>
-                    <Button variant="outline" small aria-label="Move down" className="w-9 !px-0" disabled={busy || i === current.items.length - 1} onClick={() => move(item, 'down')}>↓</Button>
+                    <Button variant="outline" small aria-label="Move up" className="w-9 max-[900px]:w-10 !px-0" disabled={busy || i === 0} onClick={() => move(item, 'up')}>↑</Button>
+                    <Button variant="outline" small aria-label="Move down" className="w-9 max-[900px]:w-10 !px-0" disabled={busy || i === current.items.length - 1} onClick={() => move(item, 'down')}>↓</Button>
                     <Button variant="outline" small onClick={() => setEditing(item)}>Edit</Button>
                   </div>
                 </div>

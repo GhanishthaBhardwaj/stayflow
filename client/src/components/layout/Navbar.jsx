@@ -47,7 +47,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className={`text-sm ${overlay ? 'text-white' : ''}`}>Log in</Link>
+              <Link to="/login" className={`tap min-w-10 text-center text-sm ${overlay ? 'text-white' : ''}`}>Log in</Link>
               <Link to="/register"><Button small variant={overlay ? 'light' : 'primary'}>Sign up</Button></Link>
             </>
           )}

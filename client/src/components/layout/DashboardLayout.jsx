@@ -24,7 +24,7 @@ export default function DashboardLayout() {
       <div className="flex-1 min-w-0">
         <div className={`min-[901px]:hidden flex items-center justify-between px-5 h-16 border-b border-line ${dark ? 'bg-ink' : 'bg-pa'}`}>
           <Link to="/" className={`logo ${dark ? 'text-iv' : ''}`}>StayFlow</Link>
-          <button aria-label="Menu" onClick={() => setOpen(!open)} className={`bg-transparent border-0 ${dark ? 'text-white' : 'text-ink'}`}>
+          <button aria-label="Menu" onClick={() => setOpen(!open)} className={`bg-transparent border-0 w-11 h-11 grid place-items-center -mr-2 ${dark ? 'text-white' : 'text-ink'}`}>
             {open ? <X /> : <Menu />}
           </button>
         </div>

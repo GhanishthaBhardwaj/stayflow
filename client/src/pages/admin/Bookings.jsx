@@ -59,7 +59,7 @@ export default function Bookings() {
             <tbody>
               {bookings.map((b) => (
                 <tr key={b._id} className="border-b border-line last:border-0">
-                  <td className="px-[18px] py-4 whitespace-nowrap"><Link to={`/traveller/bookings/${b._id}`} className="font-bold">{b.bookingRef}</Link></td>
+                  <td className="px-[18px] py-4 whitespace-nowrap"><Link to={`/traveller/bookings/${b._id}`} className="tap font-bold">{b.bookingRef}</Link></td>
                   <td className="px-[18px] py-4 whitespace-nowrap">{b.traveller?.name}</td>
                   <td className="px-[18px] py-4 min-w-[160px]">{b.package?.title}</td>
                   <td className="px-[18px] py-4 whitespace-nowrap">{b.provider?.name}</td>

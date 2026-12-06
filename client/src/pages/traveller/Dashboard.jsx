@@ -92,7 +92,7 @@ export default function Dashboard() {
                 <tbody>
                   {bookings.slice(0, 4).map((b) => (
                     <tr key={b._id} className="border-b border-line last:border-0">
-                      <td className="px-[18px] py-4 whitespace-nowrap"><Link to={`/traveller/bookings/${b._id}`} className="font-bold">{b.bookingRef}</Link></td>
+                      <td className="px-[18px] py-4 whitespace-nowrap"><Link to={`/traveller/bookings/${b._id}`} className="tap font-bold">{b.bookingRef}</Link></td>
                       <td className="px-[18px] py-4 min-w-[200px]">{b.package.title}, {b.package.destination?.name}</td>
                       <td className="px-[18px] py-4 whitespace-nowrap">{dateSpan(b.startDate, b.endDate)}</td>
                       <td className="px-[18px] py-4 whitespace-nowrap">{formatPrice(b.totalAmount)}</td>

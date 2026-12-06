@@ -17,7 +17,7 @@ export function SaveHeart({ saved = false, onClick }) {
       type="button"
       aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
       onClick={onClick}
-      className="absolute top-3.5 right-3.5 w-[38px] h-[38px] rounded-full bg-white/90 border-0 grid place-items-center z-[2]"
+      className="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/90 border-0 grid place-items-center z-[2]"
     >
       <Heart size={17} strokeWidth={1.8} className="text-ink" fill={saved ? '#0F1B2D' : 'none'} />
     </button>

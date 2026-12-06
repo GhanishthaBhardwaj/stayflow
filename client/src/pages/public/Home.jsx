@@ -82,7 +82,7 @@ function Hero() {
         <div className="flex flex-wrap items-center gap-2 mt-4 text-[13px] text-white/85">
           <span>Popular:</span>
           {popular.map((name) => (
-            <Link key={name} to={`/packages?search=${name}`} className="px-3 py-[5px] rounded-chip bg-white/15 backdrop-blur-[6px]">{name}</Link>
+            <Link key={name} to={`/packages?search=${name}`} className="px-3 py-[5px] max-[900px]:min-h-10 max-[900px]:inline-flex max-[900px]:items-center rounded-chip bg-white/15 backdrop-blur-[6px]">{name}</Link>
           ))}
         </div>
       </div>

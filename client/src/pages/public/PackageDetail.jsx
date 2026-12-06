@@ -89,7 +89,7 @@ export default function PackageDetail() {
   return (
     <div className="wrap pt-9 pb-24">
       <p className="text-[13px] text-mut">
-        <Link to={`/destinations/${pkg.destination.slug}`}>{pkg.destination.name}</Link> / {pkg.title}
+        <Link to={`/destinations/${pkg.destination.slug}`} className="tap min-w-10">{pkg.destination.name}</Link> / {pkg.title}
       </p>
       <div className="flex flex-wrap items-end justify-between gap-4 mt-2.5 mb-[26px]">
         <div>

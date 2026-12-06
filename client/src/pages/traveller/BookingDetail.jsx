@@ -56,7 +56,7 @@ export default function BookingDetail() {
 
   return (
     <div>
-      <Link to="/traveller/bookings" className="text-[13px] text-mut">← Back to my bookings</Link>
+      <Link to="/traveller/bookings" className="tap text-[13px] text-mut">← Back to my bookings</Link>
       <div className="flex flex-wrap items-end justify-between gap-4 mt-3.5">
         <div>
           <p className="eyebrow">Booking</p>

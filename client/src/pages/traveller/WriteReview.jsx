@@ -46,7 +46,7 @@ export default function WriteReview() {
 
   return (
     <div>
-      <Link to={`/traveller/bookings/${id}`} className="text-[13px] text-mut">← Back to booking</Link>
+      <Link to={`/traveller/bookings/${id}`} className="tap text-[13px] text-mut">← Back to booking</Link>
       <p className="eyebrow mt-3.5">{booking.bookingRef}</p>
       <h1 className="serif text-[34px] leading-[1.15] mt-1.5">Write a review</h1>
       <p className="text-mut mt-2">{booking.package.title}, {booking.package.destination?.name} · {dateSpan(booking.startDate, booking.endDate)}</p>

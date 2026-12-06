@@ -34,7 +34,7 @@ export default function DestinationDetail() {
 
   return (
     <div className="wrap pt-9 pb-24">
-      <p className="text-[13px] text-mut"><Link to="/destinations">Destinations</Link> / {destination.name}</p>
+      <p className="text-[13px] text-mut"><Link to="/destinations" className="tap">Destinations</Link> / {destination.name}</p>
       <div className="mt-2.5 mb-6">
         <h1 className="serif text-[clamp(34px,4.4vw,42px)] leading-[1.08]">{destination.name}</h1>
         <p className="text-mut mt-2">
