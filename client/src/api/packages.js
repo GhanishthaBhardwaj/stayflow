@@ -7,3 +7,4 @@ export const createPackage = (data) => client.post('/packages', data);
 export const updatePackage = (id, data) => client.put(`/packages/${id}`, data);
 export const deletePackage = (id) => client.delete(`/packages/${id}`);
 export const setPackageStatus = (id, status) => client.patch(`/packages/${id}/status`, { status });
+export const checkAvailability = (id, params) => client.get(`/packages/${id}/availability`, { params });

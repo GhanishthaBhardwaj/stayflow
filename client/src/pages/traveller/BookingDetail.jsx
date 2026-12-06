@@ -35,6 +35,7 @@ export default function BookingDetail() {
     ['Guests', booking.guests],
     [pkg.type === 'stay' ? `${formatPrice(booking.unitPrice)} × ${nights} ${nights === 1 ? 'night' : 'nights'}` : `${formatPrice(booking.unitPrice)} × ${booking.guests} ${booking.guests === 1 ? 'guest' : 'guests'}`, formatPrice(booking.totalAmount)],
     ['Payment', <Badge key="pay" tone={paymentTone[booking.paymentStatus]}>{capitalise(booking.paymentStatus)}</Badge>],
+    ...(booking.specialRequests ? [['Special requests', booking.specialRequests]] : []),
     ...(booking.razorpayPaymentId ? [['Payment id', booking.razorpayPaymentId]] : []),
     ...(booking.cancelReason ? [[booking.status === 'rejected' ? 'Reason from host' : 'Cancel reason', booking.cancelReason]] : []),
   ];

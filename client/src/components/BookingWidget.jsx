@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { checkAvailability } from '../api/packages';
 import Button from './ui/Button';
 import { Select } from './ui/Input';
 import { addDays, endDateFor, formatPrice, priceBreakdown, toInputDate } from '../utils/format';
@@ -18,6 +19,22 @@ export default function BookingWidget({ pkg }) {
   const endDate = isStay ? end : start ? endDateFor(pkg, start) : '';
   const ready = start && endDate && endDate > (isStay ? start : '');
   const breakdown = start && endDate && (!isStay || endDate > start) ? priceBreakdown(pkg, start, endDate, guests) : null;
+
+  const [availability, setAvailability] = useState(null);
+
+  useEffect(() => {
+    setAvailability(null);
+    if (!breakdown) return undefined;
+    let cancelled = false;
+    checkAvailability(pkg._id, { startDate: start, endDate, guests })
+      .then((res) => !cancelled && setAvailability(res.data.data))
+      .catch(() => !cancelled && setAvailability(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [pkg._id, start, endDate, guests, Boolean(breakdown)]);
+
+  const blocked = availability?.available === false;
 
   const changeStart = (value) => {
     setStart(value);
@@ -57,7 +74,10 @@ export default function BookingWidget({ pkg }) {
           <div className="flex justify-between border-t border-line pt-3 text-base"><b>Total</b><b>{formatPrice(breakdown.total)}</b></div>
         </div>
       )}
-      <Button className="w-full mt-5 min-h-[52px]" onClick={request} disabled={Boolean(start) && !ready}>Request to book</Button>
+      {availability && (
+        <p role="status" className={`mt-4 text-sm font-medium ${availability.available ? 'text-ok' : 'text-no'}`}>{availability.message}</p>
+      )}
+      <Button className="w-full mt-5 min-h-[52px]" onClick={request} disabled={(Boolean(start) && !ready) || blocked}>Request to book</Button>
     </div>
   );
 }

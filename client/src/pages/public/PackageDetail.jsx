@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
@@ -6,6 +7,7 @@ import useTitle from '../../hooks/useTitle';
 import { getPackage } from '../../api/packages';
 import Button from '../../components/ui/Button';
 import BookingWidget from '../../components/BookingWidget';
+import PhotoGallery from '../../components/PhotoGallery';
 import Spinner from '../../components/ui/Spinner';
 import { ErrorState } from '../../components/ListState';
 import { formatPrice, typeLabel } from '../../utils/format';
@@ -13,6 +15,7 @@ import { formatPrice, typeLabel } from '../../utils/format';
 const initials = (name = 'Guest') => name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
 function Gallery({ images, title }) {
+  const [showAll, setShowAll] = useState(false);
   const [main, ...rest] = images;
   const others = rest.slice(0, 4);
   if (!main) return null;
@@ -25,11 +28,23 @@ function Gallery({ images, title }) {
       : '';
 
   return (
-    <div className={`grid gap-2.5 h-[260px] min-[700px]:h-[490px] ${layout}`} style={!mosaic && others.length ? { gridTemplateRows: `repeat(${others.length}, 1fr)` } : undefined}>
-      <div className="ph relative rounded-photo" style={others.length ? { gridRow: `span ${mosaic ? 2 : others.length}` } : undefined}><img src={main} alt={title} /></div>
-      {others.map((url) => (
-        <div key={url} className="ph relative rounded-photo hidden min-[700px]:block"><img src={url} alt="" loading="lazy" /></div>
-      ))}
+    <div className="relative">
+      <div className={`grid gap-2.5 h-[260px] min-[700px]:h-[490px] ${layout}`} style={!mosaic && others.length ? { gridTemplateRows: `repeat(${others.length}, 1fr)` } : undefined}>
+        <div className="ph relative rounded-photo" style={others.length ? { gridRow: `span ${mosaic ? 2 : others.length}` } : undefined}><img src={main} alt={title} /></div>
+        {others.map((url) => (
+          <div key={url} className="ph relative rounded-photo hidden min-[700px]:block"><img src={url} alt="" loading="lazy" /></div>
+        ))}
+      </div>
+      {images.length > 1 && (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="absolute right-4 bottom-4 bg-white text-ink text-sm font-semibold px-4 min-h-[40px] rounded-btn border border-line transition-colors duration-200 hover:bg-sand"
+        >
+          Show all photos
+        </button>
+      )}
+      <PhotoGallery open={showAll} images={images} title={title} onClose={() => setShowAll(false)} />
     </div>
   );
 }

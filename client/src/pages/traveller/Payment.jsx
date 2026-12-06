@@ -110,11 +110,12 @@ export default function Payment() {
         <Link to={`/packages/${pkg._id}`} className="text-[13px] text-mut">← Back to {isStay ? 'stay' : 'package'}</Link>
         <h1 className="serif text-[clamp(32px,4vw,40px)] leading-[1.08] mt-3.5 mb-8">Confirm and pay</h1>
 
-        <h2 className="serif text-[22px] mb-4">Guest details</h2>
+        <h2 className="serif text-[22px] mb-4">Your booking</h2>
         <div className="card p-5 grid gap-3 text-sm">
           <div className="flex justify-between gap-4"><span className="text-mut">Name</span><span>{booking.traveller.name}</span></div>
           <div className="flex justify-between gap-4"><span className="text-mut">Email</span><span className="break-all text-right">{booking.traveller.email}</span></div>
           <div className="flex justify-between gap-4"><span className="text-mut">Booking reference</span><b className="tracking-[.04em]">{booking.bookingRef}</b></div>
+          {booking.specialRequests && <div className="flex justify-between gap-4"><span className="text-mut">Special requests</span><span className="text-right">{booking.specialRequests}</span></div>}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
