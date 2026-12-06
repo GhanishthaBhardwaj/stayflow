@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-const col = 'grid gap-2 text-sm content-start';
+const col = 'grid gap-2 text-sm content-start [&_a]:max-[900px]:py-3 [&_a]:max-[900px]:-my-1';
 
 export default function Footer() {
   return (

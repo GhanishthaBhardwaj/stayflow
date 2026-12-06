@@ -102,7 +102,7 @@ function Hero({ stats }) {
             <div className="flex gap-2 flex-wrap items-center text-[13px] text-mut">
               <span className="mr-1">Popular:</span>
               {popular.map((name, i) => (
-                <Link key={name} to={`/packages?search=${name}`} className={`px-3 py-1.5 max-[900px]:min-h-10 max-[900px]:inline-flex max-[900px]:items-center rounded-full ${i === 0 ? 'bg-ink text-white' : 'border border-line text-ink'}`}>{name}</Link>
+                <Link key={name} to={`/packages?search=${name}`} className={`px-3 py-1.5 max-[900px]:min-h-11 max-[900px]:inline-flex max-[900px]:items-center rounded-full ${i === 0 ? 'bg-ink text-white' : 'border border-line text-ink'}`}>{name}</Link>
               ))}
             </div>
           </form>
