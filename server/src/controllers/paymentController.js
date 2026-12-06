@@ -55,4 +55,8 @@ const verify = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Payment received', data: { booking } });
 });
 
-module.exports = { createOrder, verify };
+const mode = asyncHandler(async (req, res) => {
+  res.json({ success: true, message: 'Payment mode', data: { mode: paymentService.isMock() ? 'mock' : 'razorpay' } });
+});
+
+module.exports = { createOrder, verify, mode };

@@ -79,14 +79,6 @@ export const nightsBetween = (startIso, endIso) =>
 export const endDateFor = (pkg, startIso) =>
   pkg.type === 'stay' ? null : addDays(startIso, pkg.durationDays - 1);
 
-export const priceBreakdown = (pkg, startIso, endIso, guests) => {
-  if (pkg.type === 'stay') {
-    const nights = nightsBetween(startIso, endIso);
-    return { label: `${formatPrice(pkg.price)} × ${nights} ${nights === 1 ? 'night' : 'nights'}`, total: pkg.price * nights };
-  }
-  return { label: `${formatPrice(pkg.price)} × ${guests} ${guests === 1 ? 'guest' : 'guests'}`, total: pkg.price * guests };
-};
-
 export const dateSpan = (startIso, endIso) => {
   if (String(startIso).slice(0, 10) !== String(endIso).slice(0, 10)) return formatRange(startIso, endIso);
   const d = localDate(startIso);

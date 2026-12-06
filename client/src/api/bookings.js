@@ -6,3 +6,4 @@ export const providerBookings = (params) => client.get('/bookings/provider', { p
 export const getBooking = (id) => client.get(`/bookings/${id}`);
 export const updateBookingStatus = (id, data) => client.patch(`/bookings/${id}/status`, data);
 export const cancelBooking = (id, reason) => client.patch(`/bookings/${id}/cancel`, { reason });
+export const providerStats = () => client.get('/bookings/provider/stats');

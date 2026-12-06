@@ -1,16 +1,16 @@
-export default function BookingSummary({ image, title, subtitle, rows, total, note }) {
+export default function BookingSummary({ image, title, subtitle, dates, guests, children }) {
   return (
-    <div className="card p-6">
-      <div className="ph relative h-[200px] rounded-photo"><img src={image} alt={title} /></div>
-      <h3 className="serif text-[22px] mt-4">{title}</h3>
-      <p className="text-[13px] text-mut">{subtitle}</p>
-      <div className="grid gap-2.5 mt-[18px] pt-[18px] border-t border-line text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4"><span className="text-mut">{label}</span><span className="text-right">{value}</span></div>
-        ))}
-        <div className="flex justify-between border-t border-line pt-3 text-base"><b>Total</b><b>{total}</b></div>
+    <div className="card p-3.5">
+      <div className="ph relative h-[180px] rounded-photo"><img src={image} alt={title} /></div>
+      <div className="px-2.5 pt-4">
+        <h3 className="text-[19px] font-bold tracking-[-0.02em]">{title}</h3>
+        <p className="text-sm text-mut mt-1">{subtitle}</p>
       </div>
-      {note && <p className="text-[13px] text-mut mt-3.5">{note}</p>}
+      <div className="mx-2.5 mt-4 py-3.5 border-y border-line flex justify-between gap-3 text-sm">
+        <span><b>{dates}</b></span>
+        <span className="text-right"><b>{guests} {guests === 1 ? 'guest' : 'guests'}</b></span>
+      </div>
+      <div className="px-2.5 pt-4 pb-2.5 grid gap-4">{children}</div>
     </div>
   );
 }

@@ -1,38 +1,58 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { checkAvailability } from '../api/packages';
+import { checkAvailability, getQuote } from '../api/packages';
+import { getErrorMessage } from '../api/client';
 import Button from './ui/Button';
 import { Select } from './ui/Input';
-import { addDays, endDateFor, formatPrice, priceBreakdown, toInputDate } from '../utils/format';
+import PriceRows from './PriceRows';
+import CouponField from './CouponField';
+import { addDays, endDateFor, formatPrice, toInputDate } from '../utils/format';
 
-const fieldClass = 'block w-full mt-1.5 border border-line rounded-md px-3.5 py-3 text-[15px] font-medium text-ink bg-white focus:outline-2 focus:outline-pine focus:outline-offset-1';
+const fieldClass = 'block w-full mt-1.5 border border-line rounded-xl px-3.5 py-3 text-[15px] text-ink bg-field focus:outline-2 focus:outline-ink focus:outline-offset-1';
 
-export default function BookingWidget({ pkg }) {
+export default function BookingWidget({ pkg, onDates }) {
   const navigate = useNavigate();
   const today = toInputDate(new Date());
   const isStay = pkg.type === 'stay';
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [guests, setGuests] = useState(Math.min(2, pkg.capacity));
+  const [coupon, setCoupon] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [quote, setQuote] = useState(null);
+  const [availability, setAvailability] = useState(null);
 
   const endDate = isStay ? end : start ? endDateFor(pkg, start) : '';
-  const ready = start && endDate && endDate > (isStay ? start : '');
-  const breakdown = start && endDate && (!isStay || endDate > start) ? priceBreakdown(pkg, start, endDate, guests) : null;
+  const ready = Boolean(start && endDate && (!isStay || endDate > start));
 
-  const [availability, setAvailability] = useState(null);
+  useEffect(() => {
+    if (onDates) onDates({ start, end: endDate });
+  }, [start, endDate]);
 
   useEffect(() => {
     setAvailability(null);
-    if (!breakdown) return undefined;
+    setQuote(null);
+    if (!ready) return undefined;
     let cancelled = false;
     checkAvailability(pkg._id, { startDate: start, endDate, guests })
       .then((res) => !cancelled && setAvailability(res.data.data))
       .catch(() => !cancelled && setAvailability(null));
+    getQuote(pkg._id, { startDate: start, endDate, guests, coupon: coupon || undefined })
+      .then((res) => {
+        if (cancelled) return;
+        setQuote(res.data.data.quote);
+        if (coupon) setCouponError('');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCouponError(getErrorMessage(err));
+        setCoupon('');
+      });
     return () => {
       cancelled = true;
     };
-  }, [pkg._id, start, endDate, guests, Boolean(breakdown)]);
+  }, [pkg._id, start, endDate, guests, ready, coupon]);
 
   const blocked = availability?.available === false;
 
@@ -46,19 +66,22 @@ export default function BookingWidget({ pkg }) {
       toast.error(isStay ? 'Pick your check in and check out dates' : 'Pick a date');
       return;
     }
-    navigate(`/packages/${pkg._id}/book?start=${start}&end=${endDate}&guests=${guests}`);
+    const extra = coupon ? `&coupon=${coupon}` : '';
+    navigate(`/packages/${pkg._id}/book?start=${start}&end=${endDate}&guests=${guests}${extra}`);
   };
 
+  const unitText = quote ? `${formatPrice(quote.unitPrice)} × ${quote.units} ${isStay ? (quote.units === 1 ? 'night' : 'nights') : quote.units === 1 ? 'guest' : 'guests'}` : '';
+
   return (
-    <div className="card p-7 shadow-[0_20px_50px_rgba(15,27,45,.08)]">
-      <p><span className="serif text-4xl">{formatPrice(pkg.price)}</span> <span className="text-mut">/ {pkg.priceUnit.replace('per ', '')}</span></p>
-      <div className="grid grid-cols-2 gap-2.5 mt-5">
-        <label className={`block text-xs font-semibold text-mut ${isStay ? '' : 'col-span-2'}`}>
+    <div className="card p-7 shadow-[0_20px_50px_rgba(15,27,45,.08)] grid gap-[18px]">
+      <p className="text-[15px] text-mut"><b className="text-[28px] text-ink tracking-[-0.03em]">{formatPrice(pkg.price)}</b> / {pkg.priceUnit.replace('per ', '')}</p>
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className={`block text-[13px] font-semibold ${isStay ? '' : 'col-span-2'}`}>
           {isStay ? 'Check in' : 'Date'}
           <input type="date" min={today} value={start} onChange={(e) => changeStart(e.target.value)} className={fieldClass} />
         </label>
         {isStay && (
-          <label className="block text-xs font-semibold text-mut">
+          <label className="block text-[13px] font-semibold">
             Check out
             <input type="date" min={start ? addDays(start, 1) : addDays(today, 1)} value={end} onChange={(e) => setEnd(e.target.value)} className={fieldClass} />
           </label>
@@ -67,17 +90,18 @@ export default function BookingWidget({ pkg }) {
           {Array.from({ length: pkg.capacity }, (_, i) => <option key={i} value={i + 1}>{i + 1} {i === 0 ? 'guest' : 'guests'}</option>)}
         </Select>
       </div>
-      {breakdown && (
-        <div className="grid gap-2.5 mt-[22px] text-sm">
-          <div className="flex justify-between"><span className="text-mut">{breakdown.label}</span><span>{formatPrice(breakdown.total)}</span></div>
-          {!isStay && pkg.durationDays > 1 && <div className="flex justify-between"><span className="text-mut">Duration</span><span>{pkg.durationDays} days</span></div>}
-          <div className="flex justify-between border-t border-line pt-3 text-base"><b>Total</b><b>{formatPrice(breakdown.total)}</b></div>
-        </div>
-      )}
       {availability && (
-        <p role="status" className={`mt-4 text-sm font-medium ${availability.available ? 'text-ok' : 'text-no'}`}>{availability.message}</p>
+        <p role="status" className={`text-[13px] font-semibold ${availability.available ? 'text-ok' : 'text-no'}`}>● {availability.message}</p>
       )}
-      <Button className="w-full mt-5 min-h-[52px]" onClick={request} disabled={(Boolean(start) && !ready) || blocked}>Request to book</Button>
+      {quote && (
+        <>
+          <CouponField applied={quote.couponCode} error={couponError} onApply={setCoupon} onRemove={() => setCoupon('')} />
+          <PriceRows label={unitText} q={quote} />
+        </>
+      )}
+      {!quote && ready && couponError && <p role="alert" className="text-[13px] text-no">{couponError}</p>}
+      <Button className="w-full min-h-[54px] text-base" onClick={request} disabled={(Boolean(start) && !ready) || blocked}>Request to book</Button>
+      <p className="text-[13px] text-mut text-center">{pkg.freeCancellation ? 'Free cancellation before the start date. ' : ''}You won&apos;t be charged yet.</p>
     </div>
   );
 }
