@@ -8,7 +8,12 @@ const ItineraryItem = require('./src/models/ItineraryItem');
 const Booking = require('./src/models/Booking');
 const Review = require('./src/models/Review');
 const Wishlist = require('./src/models/Wishlist');
+const Coupon = require('./src/models/Coupon');
 const { recalculate } = require('./src/services/reviewService');
+const { priceBreakdown } = require('./src/utils/pricing');
+const data = require('./seedData');
+const fs = require('fs');
+const path = require('path');
 
 const accounts = [
   { name: 'StayFlow Admin', email: 'admin@stayflow.com', role: 'admin', passwordKey: 'SEED_ADMIN_PASSWORD' },
@@ -17,10 +22,13 @@ const accounts = [
   { name: 'Priya Sharma', email: 'traveller@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
   { name: 'Rahul Mehta', email: 'traveller2@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
   { name: 'Neha Iyer', email: 'traveller3@stayflow.com', role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' },
+  ...data.extraProviders.map(([name, email]) => ({ name, email, role: 'provider', passwordKey: 'SEED_PROVIDER_PASSWORD' })),
+  ...data.travellerNames.map((name, i) => ({ name, email: `traveller${i + 4}@stayflow.com`, role: 'traveller', passwordKey: 'SEED_TRAVELLER_PASSWORD' })),
 ];
 
 const photoTerms = { stay: 'hotel', tour: 'travel', activity: 'adventure' };
-const searches = new Map();
+const cacheFile = path.join(__dirname, '.photo-cache.json');
+const searches = new Map(fs.existsSync(cacheFile) ? Object.entries(JSON.parse(fs.readFileSync(cacheFile, 'utf8'))) : []);
 
 const searchPhotos = async (query) => {
   if (!process.env.UNSPLASH_ACCESS_KEY) return [];
@@ -28,7 +36,10 @@ const searchPhotos = async (query) => {
     const url = `https://api.unsplash.com/search/photos?per_page=12&orientation=landscape&query=${encodeURIComponent(query)}`;
     const response = await fetch(url, { headers: { Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` } }).catch(() => null);
     const body = response && response.ok ? await response.json() : { results: [] };
-    searches.set(query, body.results.map((photo) => photo.urls.regular));
+    const urls = body.results.map((photo) => photo.urls.regular);
+    if (urls.length) searches.set(query, urls);
+    else return [];
+    fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(searches)));
   }
   return searches.get(query);
 };
@@ -199,7 +210,7 @@ const trips = [
 ];
 
 
-const bookings = [
+const explicitBookings = [
   { who: 'traveller@stayflow.com', title: 'Ocean View Villa', from: 20, to: 24, guests: 2, status: 'pending', pay: 'paid', paymentId: 'pay_TEST8F3K2' },
   { who: 'traveller@stayflow.com', title: 'Pine Forest Cabin', from: 60, to: 64, guests: 3, status: 'confirmed', pay: 'paid', paymentId: 'pay_TEST4M7Q1' },
   { who: 'traveller@stayflow.com', title: 'Lakes of Udaipur', from: -45, to: -43, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST2B9X5', review: { rating: 5, comment: 'The lake view from the room was worth the trip. Host helped us with a boat ride at sunset.' } },
@@ -212,6 +223,49 @@ const bookings = [
   { who: 'traveller3@stayflow.com', title: 'Ocean View Villa', from: -20, to: -17, guests: 3, status: 'completed', pay: 'paid', paymentId: 'pay_TEST5V3W9', review: { rating: 4, comment: 'Clean villa and a short walk to the beach. Wi-Fi was slow in the evenings.' } },
   { who: 'traveller3@stayflow.com', title: 'Alleppey Houseboat Overnight', from: -12, to: -10, guests: 2, status: 'completed', pay: 'paid', paymentId: 'pay_TEST8Z6Y4', review: { rating: 5, comment: 'Dinner on the deck at night was the best part. Staff was quiet and helpful.' } },
 ];
+
+const vocabulary = ['Pool', 'Breakfast', 'Wi-Fi', 'Parking', 'Air conditioning', 'Lake view', 'Sea view', 'Mountain view', 'Pickup', 'Guide'];
+const amenitiesFrom = (inclusions) => vocabulary.filter((v) => inclusions.some((i) => i.toLowerCase().includes(v.toLowerCase())));
+
+const allDestinations = [
+  ...destinations,
+  ...data.destinations.map(([name, state, category, bestTimeToVisit, lat, lng, description, photo]) => ({
+    name, state, category, bestTimeToVisit, description, location: { lat, lng }, imageUrls: img(photo),
+  })),
+];
+
+const allPackages = [
+  ...packages,
+  ...data.packages.map(([, destination, type, title, price, capacity, durationDays, description, inclusions], i) => {
+    const category = data.destinations.find((d) => d[0] === destination)?.[2] || allDestinations.find((d) => d.name === destination).category;
+    return {
+      owner: data.extraProviders[data.providerOf[destination]][1], destination, type, title, price, capacity, durationDays, description, inclusions,
+      imageUrls: data.fallbackPhotos[category][type], status: 'published',
+    };
+  }),
+];
+
+const coupons = [
+  { code: 'FIRSTTRIP', type: 'percent', value: 15, maxDiscount: 1500, description: '15% off your first trip, up to Rs 1,500' },
+  { code: 'MONSOON15', type: 'percent', value: 15, description: '15% off monsoon bookings' },
+  { code: 'WEEKEND500', type: 'flat', value: 500, description: 'Flat Rs 500 off' },
+];
+
+const mulberry = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const historyFor = (status, traveller, provider, from, to) => {
+  const history = [{ status: 'pending', by: traveller, at: daysFromNow(from - 10) }];
+  if (['confirmed', 'completed'].includes(status)) history.push({ status: 'confirmed', by: provider, at: daysFromNow(from - 8) });
+  if (status === 'completed') history.push({ status: 'completed', by: provider, at: daysFromNow(to + 1) });
+  if (status === 'rejected') history.push({ status: 'rejected', by: provider, at: daysFromNow(from - 9) });
+  if (status === 'cancelled') history.push({ status: 'cancelled', by: traveller, at: daysFromNow(from - 20) });
+  return history;
+};
 
 const seed = async () => {
   for (const account of accounts) {
@@ -229,17 +283,21 @@ const seed = async () => {
   await Trip.deleteMany({});
   await Package.deleteMany({});
   await Destination.deleteMany({});
+  await Coupon.deleteMany({});
   await User.deleteMany({ email: { $in: accounts.map((a) => a.email) } });
 
   const users = {};
-  for (const { passwordKey, ...account } of accounts) {
-    users[account.email] = await User.create({ ...account, password: process.env[passwordKey] });
-    console.log(`Created ${account.role}: ${account.email}`);
-  }
+  const madeUsers = await Promise.all(accounts.map(({ passwordKey, ...account }) => User.create({ ...account, password: process.env[passwordKey] })));
+  madeUsers.forEach((user) => { users[user.email] = user; });
+  console.log(`Created ${accounts.length} users`);
+
+  await Coupon.insertMany(coupons);
+  const couponDocs = await Coupon.find({});
+  console.log(`Created ${couponDocs.length} coupons`);
 
   const created = {};
   let photosFound = 0;
-  for (const item of destinations) {
+  for (const item of allDestinations) {
     const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const photos = (await searchPhotos(`${item.name} ${item.state} India`)).slice(0, 3);
     if (photos.length) photosFound += 1;
@@ -247,31 +305,41 @@ const seed = async () => {
   }
 
   const groupCount = {};
-
-  for (const { owner, destination, ...item } of packages) {
-    const group = `${destination} ${item.type}`;
+  const packageDocs = [];
+  for (const [index, { owner, destination, ...item }] of allPackages.entries()) {
+    const category = created[destination].category;
+    const group = `${category} ${item.type}`;
     const position = groupCount[group] || 0;
     groupCount[group] = position + 1;
-    const pool = await searchPhotos(`${destination} ${photoTerms[item.type]}`);
-    const photos = pool.slice(position * 3, position * 3 + 3);
+    const pool = await searchPhotos(`${data.photoQuery[category]} ${photoTerms[item.type]}`);
+    const photos = pool.length ? pool.slice((position * 3) % Math.max(pool.length - 2, 1)).slice(0, 3) : [];
     if (photos.length) photosFound += 1;
-    await Package.create({
+    packageDocs.push({
       ...item,
       imageUrls: photos.length ? photos : item.imageUrls,
+      amenities: amenitiesFrom(item.inclusions),
+      instantBooking: index % 3 === 0,
+      freeCancellation: index % 2 === 0,
+      cleaningFee: item.type === 'stay' ? Math.round((item.price * 0.06) / 100) * 100 : 0,
       priceUnit: item.type === 'stay' ? 'per night' : 'per person',
       provider: users[owner]._id,
       destination: created[destination]._id,
     });
   }
-  console.log(`Created ${destinations.length} destinations and ${packages.length} packages`);
+  const createdPackages = await Package.insertMany(packageDocs);
+  console.log(`Created ${allDestinations.length} destinations and ${createdPackages.length} packages`);
   console.log(process.env.UNSPLASH_ACCESS_KEY ? `Unsplash photos used for ${photosFound} items` : 'UNSPLASH_ACCESS_KEY not set, kept the local photos');
 
-  for (const { destination, startOffset, endOffset, items, ...fields } of trips) {
+  const tripList = [
+    ...trips.map((t) => ({ ...t, who: 'traveller@stayflow.com' })),
+    ...data.tripPlans.map(({ start, end, count, who, ...t }) => ({ ...t, startOffset: start, endOffset: end, travellersCount: count, notes: '', who: `traveller${who}@stayflow.com` })),
+  ];
+  for (const { destination, startOffset, endOffset, items, who, ...fields } of tripList) {
     const trip = await Trip.create({
       ...fields,
       startDate: daysFromNow(startOffset),
       endDate: daysFromNow(endOffset),
-      user: users['traveller@stayflow.com']._id,
+      user: users[who]._id,
       destination: created[destination]._id,
     });
     const counts = {};
@@ -280,58 +348,133 @@ const seed = async () => {
       await ItineraryItem.create({ trip: trip._id, dayNumber, order: counts[dayNumber], time, title, location, notes });
     }
   }
-  console.log(`Created ${trips.length} trips`);
+  console.log(`Created ${tripList.length} trips`);
 
-  const createdPackages = await Package.find({});
   const byTitle = Object.fromEntries(createdPackages.map((p) => [p.title, p]));
+  const providerById = Object.fromEntries(Object.values(users).map((u) => [String(u._id), u]));
+  const rand = mulberry(2026);
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const holds = [];
+  const bookingDocs = [];
+  const reviewDocs = [];
   let refNumber = 142;
-  for (const item of bookings) {
-    const pkg = byTitle[item.title];
-    const traveller = users[item.who];
-    const provider = Object.values(users).find((u) => u._id.equals(pkg.provider));
-    const startDate = daysFromNow(item.from);
-    const endDate = daysFromNow(item.to);
-    const nights = Math.round((endDate - startDate) / 86400000);
-    const totalAmount = pkg.type === 'stay' ? pkg.price * nights : pkg.price * item.guests;
-    const history = [{ status: 'pending', by: traveller._id, at: daysFromNow(item.from - 10) }];
-    if (['confirmed', 'completed'].includes(item.status)) history.push({ status: 'confirmed', by: provider._id, at: daysFromNow(item.from - 8) });
-    if (item.status === 'completed') history.push({ status: 'completed', by: provider._id, at: daysFromNow(item.to + 1) });
-    if (item.status === 'rejected') history.push({ status: 'rejected', by: provider._id, at: daysFromNow(item.from - 9) });
-    if (item.status === 'cancelled') history.push({ status: 'cancelled', by: traveller._id, at: daysFromNow(item.from - 20) });
-    const madeBooking = await Booking.create({
+
+  const priceFor = (pkg, from, to, guests, coupon) => {
+    const nights = Math.round((daysFromNow(to) - daysFromNow(from)) / 86400000);
+    const base = pkg.type === 'stay' ? pkg.price * nights : pkg.price * guests;
+    return priceBreakdown({ base, cleaningFee: pkg.type === 'stay' ? pkg.cleaningFee : 0, coupon });
+  };
+
+  const addBooking = (item, pkg, traveller, price, extra = {}) => {
+    const provider = providerById[String(pkg.provider)];
+    const _id = new mongoose.Types.ObjectId();
+    bookingDocs.push({
+      _id,
       bookingRef: `SF-${new Date().getFullYear()}-${String(refNumber).padStart(6, '0')}`,
-      startDate,
-      endDate,
+      startDate: daysFromNow(item.from),
+      endDate: daysFromNow(item.to),
       guests: item.guests,
       unitPrice: pkg.price,
-      totalAmount,
+      ...price,
       status: item.status,
       paymentStatus: item.pay,
       razorpayOrderId: item.paymentId ? item.paymentId.replace('pay_', 'order_') : undefined,
       razorpayPaymentId: item.paymentId,
       cancelReason: item.reason,
-      statusHistory: history,
+      statusHistory: historyFor(item.status, traveller._id, provider._id, item.from, item.to),
       traveller: traveller._id,
       package: pkg._id,
       provider: provider._id,
+      createdAt: daysFromNow(item.from - 10),
+      ...extra,
     });
-    if (item.review) {
-      await Review.create({ ...item.review, user: traveller._id, package: pkg._id, booking: madeBooking._id });
-      await recalculate(pkg._id);
+    if (['pending', 'confirmed', 'completed'].includes(item.status)) {
+      holds.push({ pkg: String(pkg._id), from: item.from, to: item.to, guests: item.guests, who: String(traveller._id), stay: pkg.type === 'stay' });
     }
     refNumber += 7;
+    return _id;
+  };
+
+  const reviewOf = (pkg, traveller, bookingId, to, rating, comment) => {
+    reviewDocs.push({ rating, comment, user: traveller._id, package: pkg._id, booking: bookingId, createdAt: daysFromNow(to + 2) });
+  };
+
+  for (const item of explicitBookings) {
+    const pkg = byTitle[item.title];
+    const traveller = users[item.who];
+    const id = addBooking(item, pkg, traveller, priceFor(pkg, item.from, item.to, item.guests, null));
+    if (item.review) reviewOf(pkg, traveller, id, item.to, item.review.rating, item.review.comment);
   }
-  console.log(`Created ${bookings.length} bookings`);
+
+  const travellers = accounts.filter((a) => a.role === 'traveller').map((a) => users[a.email]);
+  const bookable = createdPackages.filter((p) => p.status === 'published');
+  const mainHost = bookable.filter((p) => String(p.provider) === String(users['provider@stayflow.com']._id));
+  const overlaps = (a, from, to, stay) => (stay ? a.from < to && a.to > from : a.from <= to && a.to >= from);
+
+  let generated = 0;
+  for (let attempt = 0; attempt < 2000 && generated < 320; attempt += 1) {
+    const pkg = rand() < 0.4 ? pick(mainHost) : pick(bookable);
+    const traveller = pick(travellers);
+    const from = Math.floor(rand() * 270) - 180;
+    const to = pkg.type === 'stay' ? from + 1 + Math.floor(rand() * 4) : from + pkg.durationDays - 1;
+    const guests = 1 + Math.floor(rand() * Math.min(pkg.capacity, 4));
+    const stay = pkg.type === 'stay';
+
+    const clash = holds.filter((h) => h.pkg === String(pkg._id) && overlaps(h, from, to, stay));
+    if (clash.some((h) => h.who === String(traveller._id)) || clash.reduce((sum, h) => sum + h.guests, 0) + guests > pkg.capacity) continue;
+
+    let status;
+    const r = rand();
+    if (to < 0) status = r < 0.76 ? 'completed' : r < 0.9 ? 'cancelled' : 'rejected';
+    else if (from <= 0) status = 'confirmed';
+    else status = r < 0.35 ? 'pending' : r < 0.85 ? 'confirmed' : r < 0.95 ? 'cancelled' : 'rejected';
+
+    let pay;
+    if (['confirmed', 'completed'].includes(status)) pay = 'paid';
+    else if (status === 'pending') pay = rand() < 0.65 ? 'paid' : 'unpaid';
+    else pay = rand() < 0.65 ? 'refunded' : 'unpaid';
+
+    const coupon = rand() < 0.18 ? pick(couponDocs) : null;
+    const reason = status === 'cancelled' ? pick(['Plans changed', 'Dates changed at work', 'Booked a different place', 'Family emergency']) : status === 'rejected' ? 'Not available on these dates' : undefined;
+    const paymentId = pay === 'unpaid' ? undefined : `pay_TEST${String(refNumber).padStart(6, '0')}`;
+    const id = addBooking({ from, to, guests, status, pay, reason, paymentId }, pkg, traveller, priceFor(pkg, from, to, guests, coupon));
+
+    if (status === 'completed' && rand() < 0.9) {
+      const q = rand();
+      const rating = q < 0.5 ? 5 : q < 0.83 ? 4 : q < 0.93 ? 3 : 2;
+      const pool = rating <= 3 ? data.lowComments : pkg.type === 'stay' ? data.stayComments : data.tripComments;
+      reviewOf(pkg, traveller, id, to, rating, `${pick(data.openers)} ${pick(pool)}`.trim());
+    }
+    generated += 1;
+  }
+
+  await Booking.insertMany(bookingDocs);
+  await Review.insertMany(reviewDocs);
+  await Promise.all(createdPackages.map((p) => recalculate(p._id)));
+  const countBy = bookingDocs.reduce((acc, b) => ({ ...acc, [b.status]: (acc[b.status] || 0) + 1 }), {});
+  console.log(`Created ${bookingDocs.length} bookings`, countBy);
+  console.log(`Created ${reviewDocs.length} reviews`);
 
   const priya = users['traveller@stayflow.com'];
   const saved = [
-    { itemType: 'package', itemModel: 'Package', item: byTitle['Ocean View Villa']._id },
-    { itemType: 'package', itemModel: 'Package', item: byTitle['Pine Forest Cabin']._id },
-    { itemType: 'destination', itemModel: 'Destination', item: created['Udaipur']._id },
+    { user: priya._id, itemType: 'package', itemModel: 'Package', item: byTitle['Ocean View Villa']._id },
+    { user: priya._id, itemType: 'package', itemModel: 'Package', item: byTitle['Pine Forest Cabin']._id },
+    { user: priya._id, itemType: 'destination', itemModel: 'Destination', item: created['Udaipur']._id },
   ];
-  await Wishlist.insertMany(saved.map((entry) => ({ ...entry, user: priya._id })));
+  const seen = new Set(saved.map((s) => `${s.user}${s.item}`));
+  for (const traveller of travellers) {
+    const count = 2 + Math.floor(rand() * 4);
+    for (let i = 0; i < count; i += 1) {
+      const isPackage = rand() < 0.7;
+      const target = isPackage ? pick(bookable) : created[pick(allDestinations).name];
+      const key = `${traveller._id}${target._id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      saved.push({ user: traveller._id, itemType: isPackage ? 'package' : 'destination', itemModel: isPackage ? 'Package' : 'Destination', item: target._id });
+    }
+  }
+  await Wishlist.insertMany(saved);
   console.log(`Created ${saved.length} saved items`);
-
 
   await mongoose.disconnect();
 };
