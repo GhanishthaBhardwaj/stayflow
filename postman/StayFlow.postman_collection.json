@@ -209,6 +209,54 @@
               ]
             }
           }
+        },
+        {
+          "name": "Verify email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend code",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-otp"
+              ]
+            }
+          }
         }
       ]
     },
@@ -656,6 +704,83 @@
               ]
             }
           }
+        },
+        {
+          "name": "Price quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/packages/:id/quote?startDate=2027-02-10&endDate=2027-02-12&guests=2&coupon=FIRSTTRIP",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "packages",
+                ":id",
+                "quote"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2027-02-10"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2027-02-12"
+                },
+                {
+                  "key": "guests",
+                  "value": "2"
+                },
+                {
+                  "key": "coupon",
+                  "value": "FIRSTTRIP"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Booked dates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/packages/:id/booked-dates?month=2027-02",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "packages",
+                ":id",
+                "booked-dates"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2027-02"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recommended for me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/packages/recommended",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "packages",
+                "recommended"
+              ]
+            }
+          }
         }
       ]
     },
@@ -1068,6 +1193,24 @@
               ]
             }
           }
+        },
+        {
+          "name": "Provider stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/provider/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "provider",
+                "stats"
+              ]
+            }
+          }
         }
       ]
     },
@@ -1132,6 +1275,23 @@
               "path": [
                 "payments",
                 "verify"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment mode",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/mode",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "mode"
               ]
             }
           }
@@ -1437,6 +1597,27 @@
                 "reviews",
                 ":id",
                 "hide"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "Public stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats"
               ]
             }
           }
