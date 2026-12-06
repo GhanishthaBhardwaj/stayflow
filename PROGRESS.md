@@ -262,6 +262,7 @@ The Playwright demo test passes.
 - Tokens, Button (navy pill), Chip, Badge, Input, a new `Heading` (navy line plus grey second line), Navbar (white bar, and a see-through pill menu inside the Home photo), Sidebar (host is navy, traveller and admin are white) and the cards follow Design v2.
 - Home is rebuilt from `Main.dc.html` and `Mobile.dc.html`: one white frame, photo with the menu inside, hero words rising, docked search panel with popular chips, stats row (from the database), destinations (paged with the arrows), featured stays, guest stories (real reviews) and the final banner.
 - Packages list follows `Search.dc.html`, package detail follows `Package.dc.html`, checkout and payment follow `Checkout.dc.html`, traveller and host dashboards follow `Traveller.dc.html` and `Host.dc.html`. Other pages only picked up the new tokens and components.
+- Tests after this work: 226 Jest tests pass, e2e demo flow passes, axe, overflow and tap audit had only contrast and one table-focus issue, both fixed.
 - Screenshots: `docs/design/before/` and `docs/design/after/` (home, package detail, traveller dashboard at 1440px).
 
 ### Upgrades

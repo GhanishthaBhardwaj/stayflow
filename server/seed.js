@@ -385,7 +385,7 @@ const seed = async () => {
       traveller: traveller._id,
       package: pkg._id,
       provider: provider._id,
-      createdAt: daysFromNow(item.from - 10),
+      createdAt: daysFromNow(Math.min(item.from - 10, -1)),
       ...extra,
     });
     if (['pending', 'confirmed', 'completed'].includes(item.status)) {
