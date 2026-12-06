@@ -132,7 +132,7 @@ describe('POST /api/bookings', () => {
     const b = await traveller('b');
     const first = await book(a, { guests: 4 });
     expect((await book(b, { guests: 1 })).status).toBe(409);
-    await Booking.updateOne({ _id: first.body.data.booking._id }, { $set: { status: 'cancelled' } });
+    await request(app).patch(`/api/bookings/${first.body.data.booking._id}/cancel`).set('Cookie', a).send({});
     expect((await book(b, { guests: 1 })).status).toBe(201);
   });
 
