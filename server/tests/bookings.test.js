@@ -351,3 +351,59 @@ describe('PATCH /api/bookings/:id/cancel', () => {
     expect((await Booking.findById(id)).status).toBe('pending');
   });
 });
+
+describe('GET /api/packages/:id/availability', () => {
+  const check = (id, query) => request(app).get(`/api/packages/${id}/availability`).query(query);
+
+  it('says available when there is room, without a login', async () => {
+    const res = await check(villa._id, { startDate: iso(10), endDate: iso(13), guests: 2 });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ available: true, message: 'Available for your dates' });
+  });
+
+  it('says not available when the capacity would be passed', async () => {
+    await book(await traveller(), { guests: 3 });
+    const res = await check(villa._id, { startDate: iso(11), endDate: iso(12), guests: 2 });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ available: false, message: 'Selected dates are not available' });
+  });
+
+  it('says not available for past dates and too many guests', async () => {
+    expect((await check(villa._id, { startDate: iso(-3), endDate: iso(-1), guests: 2 })).body.data.available).toBe(false);
+    const many = await check(villa._id, { startDate: iso(10), endDate: iso(12), guests: 9 });
+    expect(many.body.data.available).toBe(false);
+    expect(many.body.data.message).toMatch(/at most 4/);
+  });
+
+  it('ignores cancelled bookings', async () => {
+    const created = await book(await traveller(), { guests: 4 });
+    await Booking.updateOne({ _id: created.body.data.booking._id }, { status: 'cancelled' });
+    expect((await check(villa._id, { startDate: iso(10), endDate: iso(13), guests: 4 })).body.data.available).toBe(true);
+  });
+
+  it('returns 400 for missing or bad values, 404 for an unknown or unpublished package', async () => {
+    expect((await check(villa._id, { startDate: iso(10) })).status).toBe(400);
+    expect((await check(villa._id, { startDate: 'x', endDate: iso(12), guests: 2 })).status).toBe(400);
+    expect((await check('64b000000000000000000000', { startDate: iso(10), endDate: iso(12), guests: 2 })).status).toBe(404);
+    await Package.updateOne({ _id: villa._id }, { status: 'paused' });
+    expect((await check(villa._id, { startDate: iso(10), endDate: iso(12), guests: 2 })).status).toBe(404);
+  });
+});
+
+describe('special requests', () => {
+  it('saves them on the booking', async () => {
+    const res = await book(await traveller(), { specialRequests: 'Early check-in if possible' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.booking.specialRequests).toBe('Early check-in if possible');
+  });
+
+  it('is optional', async () => {
+    const res = await book(await traveller());
+    expect(res.body.data.booking.specialRequests).toBeUndefined();
+  });
+
+  it('returns 400 above 300 characters', async () => {
+    const res = await book(await traveller(), { specialRequests: 'x'.repeat(301) });
+    expect(res.status).toBe(400);
+  });
+});

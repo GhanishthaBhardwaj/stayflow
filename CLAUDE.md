@@ -138,11 +138,11 @@ Eight collections, linked by ObjectId, `timestamps: true` on every schema.
 | Model | Key fields | References | Indexes / rules |
 |---|---|---|---|
 | User | name, email, password (select: false), role (traveller/provider/admin), phone, avatarUrl, preferences { budget, interests[] }, savedTravellers [{ name, age, relation }], isActive, resetPasswordToken, resetPasswordExpire | none | email unique; pre-save hook hashes password; method comparePassword |
-| Destination | name, slug, country, state, description, category (beach/mountain/heritage/city/adventure), bestTimeToVisit, imageUrls[], isActive | createdBy → User | slug unique; text index on name + description |
+| Destination | name, slug, country, state, description, category (beach/mountain/heritage/city/adventure), bestTimeToVisit, location { lat, lng }, imageUrls[], isActive | createdBy → User | slug unique; text index on name + description |
 | Package | title, type (stay/tour/activity), description, price, priceUnit (per night/per person), inclusions[], capacity, durationDays, imageUrls[], status (draft/published/paused), avgRating, reviewCount | provider → User, destination → Destination | index on destination, provider, price |
 | Trip | title, startDate, endDate, travellersCount, notes | user → User, destination → Destination | endDate after startDate |
 | ItineraryItem | dayNumber, order, title, time, location, notes | trip → Trip | index on trip + dayNumber + order |
-| Booking | bookingRef, startDate, endDate, guests, unitPrice, totalAmount, status, paymentStatus (unpaid/paid/failed/refunded), razorpayOrderId, razorpayPaymentId, cancelReason, statusHistory [{ status, by, at }] | traveller → User, package → Package, provider → User | bookingRef unique; price copied at booking time |
+| Booking | bookingRef, startDate, endDate, guests, unitPrice, totalAmount, status, paymentStatus (unpaid/paid/failed/refunded), razorpayOrderId, razorpayPaymentId, cancelReason, specialRequests (optional, max 300 chars), statusHistory [{ status, by, at }] | traveller → User, package → Package, provider → User | bookingRef unique; price copied at booking time |
 | Review | rating (1–5), comment, isHidden | user, package, booking | unique on booking |
 | Wishlist | itemType (package/destination), item | user, item → Package or Destination (refPath) | unique on user + itemType + item |
 
@@ -170,6 +170,7 @@ List endpoints accept `?page=&limit=&search=&sort=` plus filters.
 | GET | /packages | public | List, filter by destination, type, price range |
 | GET | /packages/mine | provider | Own packages |
 | GET | /packages/:id | public | Details + reviews |
+| GET | /packages/:id/availability | public | Check `?startDate=&endDate=&guests=` against capacity |
 | POST | /packages | provider | Create |
 | PUT/DELETE | /packages/:id | provider owner, admin | Edit / delete (blocked if future bookings exist) |
 | PATCH | /packages/:id/status | provider owner, admin | Publish / pause |
@@ -193,6 +194,7 @@ List endpoints accept `?page=&limit=&search=&sort=` plus filters.
 | GET | /admin/users | admin | List, search users |
 | PATCH | /admin/users/:id/status | admin | Activate / deactivate |
 | GET | /admin/bookings | admin | All bookings |
+| GET | /admin/reviews | admin | All reviews, newest first |
 | PATCH | /admin/reviews/:id/hide | admin | Hide a review |
 
 ## 7. Business rules and booking states

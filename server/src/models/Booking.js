@@ -17,6 +17,7 @@ const bookingSchema = new mongoose.Schema(
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
     cancelReason: { type: String, trim: true },
+    specialRequests: { type: String, trim: true, maxlength: 300 },
     statusHistory: [
       {
         status: { type: String, required: true },

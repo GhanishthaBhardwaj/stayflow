@@ -6,6 +6,7 @@ const Destination = require('../models/Destination');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const bookingService = require('../services/bookingService');
 const { getPaging, pagination, escapeRegex } = require('../utils/paginate');
 
 const sorts = {
@@ -104,6 +105,23 @@ const getOne = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Package fetched', data: { package: pkg, reviews } });
 });
 
+const availability = asyncHandler(async (req, res) => {
+  const startDate = new Date(req.query.startDate);
+  const endDate = new Date(req.query.endDate);
+  const guests = Number(req.query.guests);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || !Number.isInteger(guests) || guests < 1) {
+    throw new ApiError(400, 'Start date, end date and guests are required');
+  }
+
+  const pkg = await Package.findById(req.params.id);
+  if (!pkg) throw new ApiError(404, 'Package not found');
+  const provider = await User.findById(pkg.provider);
+  if (pkg.status !== 'published' || !provider || !provider.isActive) throw new ApiError(404, 'Package not found');
+
+  const result = await bookingService.checkAvailability(pkg, { startDate, endDate, guests });
+  res.json({ success: true, message: result.message, data: result });
+});
+
 const create = asyncHandler(async (req, res) => {
   await checkDestination(req.body.destination);
   const pkg = await Package.create({
@@ -146,4 +164,4 @@ const setStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, message: `Package ${pkg.status}`, data: { package: pkg } });
 });
 
-module.exports = { list, mine, getOne, create, update, remove, setStatus, publicFilter };
+module.exports = { list, mine, getOne, availability, create, update, remove, setStatus, publicFilter };

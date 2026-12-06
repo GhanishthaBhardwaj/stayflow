@@ -42,7 +42,26 @@ const checkDates = (pkg, startDate, endDate) => {
 const priceFor = (pkg, startDate, endDate, guests) =>
   pkg.type === 'stay' ? pkg.price * nightsBetween(startDate, endDate) : pkg.price * guests;
 
-const createBooking = async (user, { package: packageId, startDate, endDate, guests }) => {
+const guestsTaken = async (pkg, startDate, endDate) => {
+  const overlap = { package: pkg._id, status: { $in: ACTIVE }, ...overlapFilter(pkg, startDate, endDate) };
+  const [taken] = await Booking.aggregate([{ $match: overlap }, { $group: { _id: null, guests: { $sum: '$guests' } } }]);
+  return taken ? taken.guests : 0;
+};
+
+const checkAvailability = async (pkg, { startDate, endDate, guests }) => {
+  try {
+    checkDates(pkg, startDate, endDate);
+  } catch (err) {
+    return { available: false, message: err.message };
+  }
+  if (guests > pkg.capacity) return { available: false, message: `This package takes at most ${pkg.capacity} guests` };
+  if ((await guestsTaken(pkg, startDate, endDate)) + guests > pkg.capacity) {
+    return { available: false, message: 'Selected dates are not available' };
+  }
+  return { available: true, message: 'Available for your dates' };
+};
+
+const createBooking = async (user, { package: packageId, startDate, endDate, guests, specialRequests }) => {
   const pkg = await Package.findById(packageId);
   if (!pkg) throw new ApiError(404, 'Package not found');
 
@@ -61,8 +80,7 @@ const createBooking = async (user, { package: packageId, startDate, endDate, gue
     throw new ApiError(409, 'You already have a booking for these dates');
   }
 
-  const [taken] = await Booking.aggregate([{ $match: overlap }, { $group: { _id: null, guests: { $sum: '$guests' } } }]);
-  if ((taken ? taken.guests : 0) + guests > pkg.capacity) {
+  if ((await guestsTaken(pkg, startDate, endDate)) + guests > pkg.capacity) {
     throw new ApiError(409, 'Selected dates are not available');
   }
 
@@ -71,6 +89,7 @@ const createBooking = async (user, { package: packageId, startDate, endDate, gue
     startDate,
     endDate,
     guests,
+    specialRequests,
     unitPrice: pkg.price,
     totalAmount: priceFor(pkg, startDate, endDate, guests),
     traveller: user._id,
@@ -126,4 +145,4 @@ const cancelBooking = async (booking, user, reason) => {
   return booking;
 };
 
-module.exports = { createBooking, changeStatus, cancelBooking };
+module.exports = { createBooking, changeStatus, cancelBooking, checkAvailability };

@@ -10,6 +10,7 @@ const createBookingSchema = z.object({
     startDate: z.coerce.date({ message: 'Start date is required' }),
     endDate: z.coerce.date({ message: 'End date is required' }),
     guests: z.number({ message: 'Guests must be a number' }).int().min(1, 'At least 1 guest'),
+    specialRequests: z.string().trim().max(300, 'Special requests can be at most 300 characters').optional(),
   }),
   params: empty,
   query: empty,
