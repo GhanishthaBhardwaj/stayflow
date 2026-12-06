@@ -16,7 +16,14 @@ ${text}`);
     headers: { 'api-key': env.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender: { name: 'StayFlow', email: senderEmail() }, to: [{ email: to }], subject, textContent: text }),
   }).catch(() => null);
-  if (!response || !response.ok) console.error(`Could not send email to ${to}`);
+  if (!response) {
+    console.error(`Brevo request failed for ${to}: no response`);
+    return;
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    console.error(`Brevo error ${response.status} for ${to}: ${error.message || response.statusText}`);
+  }
 };
 
 module.exports = sendEmail;
