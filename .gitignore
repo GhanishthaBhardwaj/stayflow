@@ -8,3 +8,8 @@ playwright-report/
 blob-report/
 *.log
 .photo-cache.json
+
+CLAUDE.md
+PROGRESS.md
+.claude/
+docs/design/

@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -16,6 +17,7 @@ app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
+        upgradeInsecureRequests: null,
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
         frameSrc: ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
@@ -38,6 +40,12 @@ app.use(sanitizeBody);
 if (!env.isTest) app.use(morgan('dev'));
 
 app.use('/api', routes);
+
+const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
+if (env.isProduction) {
+  app.use(express.static(clientDist));
+  app.get(/^\/(?!api(\/|$)).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+}
 
 app.use(notFound);
 app.use(errorHandler);
