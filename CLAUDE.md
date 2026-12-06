@@ -46,7 +46,7 @@ Every request follows one path: React → Axios → Express middleware → route
 | Database | MongoDB + Mongoose | MongoDB Atlas (free M0) |
 | Payments | Razorpay test mode (no real money) | Razorpay test keys |
 | External APIs | OpenWeatherMap (weather), Unsplash (seed photos), Leaflet + OpenStreetMap (maps, no key) | Called from the backend; keys in .env |
-| Email | Nodemailer, only for the password reset link | Gmail app password |
+| Email | Brevo HTTP API: signup code, booking confirmed, password reset | Brevo API key |
 | Tools | Git + GitHub, Postman, VS Code, Claude Code, Jest + Supertest, Playwright | n/a |
 
 ## 3. Folder structure
@@ -159,6 +159,8 @@ List endpoints accept `?page=&limit=&search=&sort=` plus filters.
 | POST | /auth/register | public (rate limited) | Create traveller or provider |
 | POST | /auth/login | public (rate limited) | Set JWT cookie |
 | POST | /auth/logout | logged in | Clear cookie |
+| POST | /auth/verify-email | logged in | Verify the 6 digit code emailed at signup (hashed, 10 minutes, 5 tries) |
+| POST | /auth/resend-otp | logged in | New code, at most once every 60 seconds |
 | GET | /auth/me | logged in | Current user |
 | POST | /auth/forgot-password | public | Email reset link |
 | POST | /auth/reset-password/:token | public | Set new password |

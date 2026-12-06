@@ -281,3 +281,11 @@ The Playwright demo test passes.
 - Home "When" field is a placeholder like in the design; packages are not filtered by dates.
 - Instant booking and free cancellation are labels and filters only. Booking still needs the host to confirm, and cancelling is allowed before the start date for every package.
 - Guest stories on Home come from the newest 4 and 5 star reviews with a comment.
+
+## Backend extras (done)
+- Emails go through the Brevo HTTP API (`BREVO_API_KEY`, `EMAIL_FROM`). With no key they are logged to the console. Nodemailer is removed.
+- Email verification at signup with a 6 digit OTP (hashed, 10 minutes, 5 tries, resend after 60 seconds). Unverified users can browse but cannot book. Seeded users are verified.
+- Booking confirmed email, and the password reset email also uses Brevo.
+- Booking creation is atomic with a per-package per-day counter (`Slot`) that has a capacity condition. Cancelling or rejecting releases the days.
+- Login locks for 15 minutes after 5 wrong passwords. `express-mongo-sanitize` strips `$` keys from request bodies.
+- Tests in `tests/extras.test.js`.
