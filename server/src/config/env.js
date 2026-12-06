@@ -17,13 +17,8 @@ const env = {
   openWeatherKey: process.env.OPENWEATHER_API_KEY,
   openWeatherUrl: process.env.OPENWEATHER_BASE_URL || 'https://api.openweathermap.org/data/2.5',
   unsplashKey: process.env.UNSPLASH_ACCESS_KEY,
-  email: {
-    host: process.env.EMAIL_HOST,
-    port: Number(process.env.EMAIL_PORT) || 587,
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-    from: process.env.EMAIL_FROM,
-  },
+  brevoKey: process.env.BREVO_API_KEY,
+  email: { from: process.env.EMAIL_FROM },
 };
 
 env.isProduction = env.nodeEnv === 'production';

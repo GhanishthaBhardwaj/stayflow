@@ -1,17 +1,22 @@
-const nodemailer = require('nodemailer');
 const env = require('../config/env');
 
+const senderEmail = () => {
+  const match = /<(.+)>/.exec(env.email.from || '');
+  return match ? match[1] : env.email.from;
+};
+
 const sendEmail = async ({ to, subject, text }) => {
-  if (!env.isProduction) {
-    console.log(`Email to ${to}: ${subject}\n${text}`);
+  if (!env.brevoKey) {
+    console.log(`Email to ${to}: ${subject}
+${text}`);
     return;
   }
-  const transporter = nodemailer.createTransport({
-    host: env.email.host,
-    port: env.email.port,
-    auth: { user: env.email.user, pass: env.email.pass },
-  });
-  await transporter.sendMail({ from: env.email.from, to, subject, text });
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': env.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sender: { name: 'StayFlow', email: senderEmail() }, to: [{ email: to }], subject, textContent: text }),
+  }).catch(() => null);
+  if (!response || !response.ok) console.error(`Could not send email to ${to}`);
 };
 
 module.exports = sendEmail;
