@@ -5,6 +5,7 @@ const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 const env = require('./config/env');
 const routes = require('./routes');
+const sanitizeBody = require('./middleware/sanitize');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const app = express();
@@ -33,6 +34,7 @@ if (!env.isProduction) {
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
+app.use(sanitizeBody);
 if (!env.isTest) app.use(morgan('dev'));
 
 app.use('/api', routes);
